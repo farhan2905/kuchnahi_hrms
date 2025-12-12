@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance - HRMS</title>
+    <link rel="stylesheet" href="../assets/css/main.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="user-info">
+                <div class="user-profile" id="user-profile">
+                    <div class="profile-avatar" id="profile-avatar">
+                        <span id="avatar-initials">Loading...</span>
+                    </div>
+                </div>
+                <div class="user-name" id="user-name">Loading...</div>
+                <div class="user-email" id="user-email">Loading...</div>
+            </div>
+            <a href="dashboard.html" class="logout-btn">← Back to Dashboard</a>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="page-header">
+                <h1>Attendance Management</h1>
+            </div>
+
+            <div id="message-container"></div>
+
+            <!-- Today's Attendance Card -->
+            <div class="content-area">
+                <h2>Today's Attendance</h2>
+                
+                <div class="status-info" id="status-info">
+                    <h3>Today's Status</h3>
+                    <div id="attendance-status">Loading attendance data...</div>
+                </div>
+
+                <div id="action-buttons">
+                    <!-- Buttons will be populated based on attendance status -->
+                </div>
+            </div>
+
+            <!-- This Week's Attendance Card -->
+            <div class="content-area">
+                <h2>This Week's Attendance</h2>
+                <div id="week-attendance-table">
+                    <div class="loading"></div> Loading attendance records...
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="../assets/js/auth.js"></script>
+    <script src="../assets/js/attendance.js"></script>
+</body>
+</html>

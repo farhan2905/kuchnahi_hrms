@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily Updates - HRMS</title>
+    <link rel="stylesheet" href="../assets/css/main.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="user-info">
+                <div class="user-profile" id="user-profile">
+                    <div class="profile-avatar" id="profile-avatar">
+                        <span id="avatar-initials">Loading...</span>
+                    </div>
+                </div>
+                <div class="user-name" id="user-name">Loading...</div>
+                <div class="user-email" id="user-email">Loading...</div>
+            </div>
+            <a href="dashboard.html" class="logout-btn">← Back to Dashboard</a>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="page-header">
+                <h1>Daily Updates</h1>
+                <div class="breadcrumb">Home / Daily Updates</div>
+            </div>
+
+            <div id="message-container"></div>
+
+            <!-- Submit Daily Update Form -->
+            <div class="content-area">
+                <h2>Submit Daily Update</h2>
+                <form id="daily-update-form" onsubmit="dailyUpdatesManager.submitUpdate(event)">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="update-name">Name:</label>
+                            <input type="text" id="update-name" name="name" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="update-email">Email:</label>
+                            <input type="email" id="update-email" name="email" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="update-date">Date:</label>
+                            <input type="date" id="update-date" name="date" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="update-task-header">Task Header:</label>
+                            <input type="text" id="update-task-header" name="task_header" placeholder="Brief title of your work" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group form-full-width">
+                        <label for="update-task-description">Task Description:</label>
+                        <textarea id="update-task-description" name="task_description" rows="6" placeholder="Detailed description of your work progress, achievements, and challenges..." required></textarea>
+                    </div>
+                    
+                    <div class="form-group form-full-width">
+                        <button type="submit" class="submit-btn">Submit Daily Update</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Previous Updates -->
+            <div class="content-area">
+                <h2>My Previous Updates</h2>
+                <div id="updates-container">
+                    <div class="loading"></div> Loading updates...
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="../assets/js/auth.js"></script>
+    <script src="../assets/js/daily-updates.js"></script>
+</body>
+</html>

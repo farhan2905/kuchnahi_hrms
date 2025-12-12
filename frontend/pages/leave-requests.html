@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leave Requests - HRMS</title>
+    <link rel="stylesheet" href="../assets/css/main.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="user-info">
+                <div class="user-profile" id="user-profile">
+                    <div class="profile-avatar" id="profile-avatar">
+                        <span id="avatar-initials">Loading...</span>
+                    </div>
+                </div>
+                <div class="user-name" id="user-name">Loading...</div>
+                <div class="user-email" id="user-email">Loading...</div>
+            </div>
+            <a href="dashboard.html" class="logout-btn">← Back to Dashboard</a>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="page-header">
+                <h1>Leave Requests</h1>
+                <div class="breadcrumb">Home / Leave Requests</div>
+            </div>
+
+            <div id="message-container"></div>
+
+            <!-- Leave Request Form -->
+            <div class="content-area">
+                <h2>Request Leave</h2>
+                <form id="leave-request-form" class="leave-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="leave-name">Full Name:</label>
+                            <input type="text" id="leave-name" name="name" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="leave-email">Email:</label>
+                            <input type="email" id="leave-email" name="email" required>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="leave-type">Leave Type:</label>
+                        <select id="leave-type" name="leave_type" required>
+                            <option value="">Select Leave Type</option>
+                            <option value="sick">Sick Leave</option>
+                            <option value="casual">Casual Leave</option>
+                            <option value="vacation">Vacation</option>
+                            <option value="maternity">Maternity Leave</option>
+                            <option value="paternity">Paternity Leave</option>
+                            <option value="emergency">Emergency Leave</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="start-date">Start Date:</label>
+                            <input type="date" id="start-date" name="start_date" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="end-date">End Date:</label>
+                            <input type="date" id="end-date" name="end_date" required>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="reason">Reason:</label>
+                        <textarea id="reason" name="reason" rows="4" placeholder="Please provide reason for your leave request..." required></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="attachment">Attachment (Optional):</label>
+                        <input type="file" id="attachment" name="attachment" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+                        <small>Supported formats: PDF, DOC, DOCX, JPG, JPEG, PNG (Max size: 5MB)</small>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary" id="submit-leave-btn">
+                            Submit Leave Request
+                        </button>
+                        <button type="reset" class="btn btn-secondary">
+                            Clear Form
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- My Leave Requests -->
+            <div class="content-area">
+                <h2>My Leave Requests</h2>
+                <div id="leave-requests-container">
+                    <div class="loading"></div> Loading leave requests...
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script src="../assets/js/auth.js"></script>
+    <script src="../assets/js/leave-requests.js"></script>
+</body>
+</html>

@@ -1,0 +1,232 @@
+<?php
+header('Content-Type: application/json');
+header('Access-Control-Allow-Origin: *');
+header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
+header('Access-Control-Allow-Headers: Content-Type, Authorization');
+
+if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+    exit(0);
+}
+
+require_once '../config/database.php';
+require_once '../middleware/auth-check.php';
+
+session_start();
+
+// Check if user is authenticated and is admin
+if (!isset($_SESSION['user']) || $_SESSION['user']['role'] !== 'admin') {
+    echo json_encode(['success' => false, 'message' => 'Unauthorized access']);
+    exit;
+}
+
+$data = json_decode(file_get_contents('php://input'), true);
+
+if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+    if (isset($_GET['action'])) {
+        switch ($_GET['action']) {
+            case 'list':
+                getEmployees($conn);
+                break;
+            case 'get':
+                getEmployee($conn, $_GET['id']);
+                break;
+            default:
+                echo json_encode(['success' => false, 'message' => 'Invalid action']);
+        }
+    }
+} elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (isset($data['action'])) {
+        switch ($data['action']) {
+            case 'add':
+                addEmployee($data, $conn);
+                break;
+            case 'update':
+                updateEmployee($data, $conn);
+                break;
+            case 'delete':
+                deleteEmployee($data['id'], $conn);
+                break;
+            default:
+                echo json_encode(['success' => false, 'message' => 'Invalid action']);
+        }
+    }
+}
+
+function getEmployees($conn) {
+    $query = "SELECT u.id, u.name, u.email, u.role, u.created_at,
+              ep.department_id, ep.position, ep.phone, ep.address, ep.date_of_birth, 
+              ep.hire_date, ep.salary, d.name as department_name
+              FROM users u
+              LEFT JOIN employee_profiles ep ON u.id = ep.user_id
+              LEFT JOIN departments d ON ep.department_id = d.id
+              WHERE u.role = 'employee'
+              ORDER BY u.created_at DESC";
+    
+    $result = mysqli_query($conn, $query);
+    
+    $employees = [];
+    while ($row = mysqli_fetch_assoc($result)) {
+        $employees[] = $row;
+    }
+    
+    echo json_encode(['success' => true, 'employees' => $employees]);
+}
+
+function getEmployee($conn, $id) {
+    $query = "SELECT u.id, u.name, u.email, u.role,
+              ep.department_id, ep.position, ep.phone, ep.address, ep.date_of_birth, 
+              ep.hire_date, ep.salary
+              FROM users u
+              LEFT JOIN employee_profiles ep ON u.id = ep.user_id
+              WHERE u.id = '$id'";
+    
+    $result = mysqli_query($conn, $query);
+    
+    if (mysqli_num_rows($result) > 0) {
+        $employee = mysqli_fetch_assoc($result);
+        echo json_encode(['success' => true, 'employee' => $employee]);
+    } else {
+        echo json_encode(['success' => false, 'message' => 'Employee not found']);
+    }
+}
+
+function addEmployee($data, $conn) {
+    $name = mysqli_real_escape_string($conn, $data['name']);
+    $email = mysqli_real_escape_string($conn, $data['email']);
+    $password = mysqli_real_escape_string($conn, $data['password'] ?? 'emp123');
+    $department_id = mysqli_real_escape_string($conn, $data['department_id'] ?? NULL);
+    $position = mysqli_real_escape_string($conn, $data['position'] ?? NULL);
+    $phone = mysqli_real_escape_string($conn, $data['phone'] ?? NULL);
+    $address = mysqli_real_escape_string($conn, $data['address'] ?? NULL);
+    $date_of_birth = mysqli_real_escape_string($conn, $data['date_of_birth'] ?? NULL);
+    $hire_date = mysqli_real_escape_string($conn, $data['hire_date'] ?? NULL);
+    $salary = mysqli_real_escape_string($conn, $data['salary'] ?? NULL);
+
+    // Check if email already exists
+    $checkQuery = "SELECT id FROM users WHERE email = '$email'";
+    $checkResult = mysqli_query($conn, $checkQuery);
+    
+    if (mysqli_num_rows($checkResult) > 0) {
+        echo json_encode(['success' => false, 'message' => 'Email already exists']);
+        return;
+    }
+
+    // Start transaction
+    mysqli_begin_transaction($conn);
+
+    try {
+        // Insert user
+        $userQuery = "INSERT INTO users (name, email, password, role) VALUES ('$name', '$email', '$password', 'employee')";
+        mysqli_query($conn, $userQuery);
+        $user_id = mysqli_insert_id($conn);
+
+        // Insert employee profile
+        $profileQuery = "INSERT INTO employee_profiles (user_id, department_id, position, phone, address, date_of_birth, hire_date, salary) 
+                        VALUES ('$user_id', " . ($department_id ? "'$department_id'" : 'NULL') . ", " . 
+                        ($position ? "'$position'" : 'NULL') . ", " . ($phone ? "'$phone'" : 'NULL') . ", " . 
+                        ($address ? "'$address'" : 'NULL') . ", " . ($date_of_birth ? "'$date_of_birth'" : 'NULL') . ", " . 
+                        ($hire_date ? "'$hire_date'" : 'NULL') . ", " . ($salary ? "'$salary'" : 'NULL') . ")";
+        mysqli_query($conn, $profileQuery);
+
+        mysqli_commit($conn);
+        echo json_encode(['success' => true, 'message' => 'Employee added successfully']);
+    } catch (Exception $e) {
+        mysqli_rollback($conn);
+        echo json_encode(['success' => false, 'message' => 'Error adding employee: ' . $e->getMessage()]);
+    }
+}
+
+function updateEmployee($data, $conn) {
+    $id = mysqli_real_escape_string($conn, $data['id']);
+    $name = mysqli_real_escape_string($conn, $data['name']);
+    $email = mysqli_real_escape_string($conn, $data['email']);
+    $department_id = mysqli_real_escape_string($conn, $data['department_id'] ?? NULL);
+    $position = mysqli_real_escape_string($conn, $data['position'] ?? NULL);
+    $phone = mysqli_real_escape_string($conn, $data['phone'] ?? NULL);
+    $address = mysqli_real_escape_string($conn, $data['address'] ?? NULL);
+    $date_of_birth = mysqli_real_escape_string($conn, $data['date_of_birth'] ?? NULL);
+    $hire_date = mysqli_real_escape_string($conn, $data['hire_date'] ?? NULL);
+    $salary = mysqli_real_escape_string($conn, $data['salary'] ?? NULL);
+
+    // Check if email already exists for another user
+    $checkQuery = "SELECT id FROM users WHERE email = '$email' AND id != '$id'";
+    $checkResult = mysqli_query($conn, $checkQuery);
+    
+    if (mysqli_num_rows($checkResult) > 0) {
+        echo json_encode(['success' => false, 'message' => 'Email already exists']);
+        return;
+    }
+
+    // Start transaction
+    mysqli_begin_transaction($conn);
+
+    try {
+        // Update user
+        $userQuery = "UPDATE users SET name = '$name', email = '$email' WHERE id = '$id'";
+        mysqli_query($conn, $userQuery);
+
+        // Update or insert employee profile
+        $profileCheckQuery = "SELECT id FROM employee_profiles WHERE user_id = '$id'";
+        $profileCheckResult = mysqli_query($conn, $profileCheckQuery);
+        
+        if (mysqli_num_rows($profileCheckResult) > 0) {
+            $profileQuery = "UPDATE employee_profiles SET 
+                           department_id = " . ($department_id ? "'$department_id'" : 'NULL') . ", 
+                           position = " . ($position ? "'$position'" : 'NULL') . ", 
+                           phone = " . ($phone ? "'$phone'" : 'NULL') . ", 
+                           address = " . ($address ? "'$address'" : 'NULL') . ", 
+                           date_of_birth = " . ($date_of_birth ? "'$date_of_birth'" : 'NULL') . ", 
+                           hire_date = " . ($hire_date ? "'$hire_date'" : 'NULL') . ", 
+                           salary = " . ($salary ? "'$salary'" : 'NULL') . 
+                           " WHERE user_id = '$id'";
+        } else {
+            $profileQuery = "INSERT INTO employee_profiles (user_id, department_id, position, phone, address, date_of_birth, hire_date, salary) 
+                           VALUES ('$id', " . ($department_id ? "'$department_id'" : 'NULL') . ", " . 
+                           ($position ? "'$position'" : 'NULL') . ", " . ($phone ? "'$phone'" : 'NULL') . ", " . 
+                           ($address ? "'$address'" : 'NULL') . ", " . ($date_of_birth ? "'$date_of_birth'" : 'NULL') . ", " . 
+                           ($hire_date ? "'$hire_date'" : 'NULL') . ", " . ($salary ? "'$salary'" : 'NULL') . ")";
+        }
+        mysqli_query($conn, $profileQuery);
+
+        mysqli_commit($conn);
+        echo json_encode(['success' => true, 'message' => 'Employee updated successfully']);
+    } catch (Exception $e) {
+        mysqli_rollback($conn);
+        echo json_encode(['success' => false, 'message' => 'Error updating employee: ' . $e->getMessage()]);
+    }
+}
+
+function deleteEmployee($id, $conn) {
+    $id = mysqli_real_escape_string($conn, $id);
+
+    // Start transaction
+    mysqli_begin_transaction($conn);
+
+    try {
+        // Delete employee profile
+        mysqli_query($conn, "DELETE FROM employee_profiles WHERE user_id = '$id'");
+        
+        // Delete user
+        mysqli_query($conn, "DELETE FROM users WHERE id = '$id' AND role = 'employee'");
+
+        mysqli_commit($conn);
+        echo json_encode(['success' => true, 'message' => 'Employee deleted successfully']);
+    } catch (Exception $e) {
+        mysqli_rollback($conn);
+        echo json_encode(['success' => false, 'message' => 'Error deleting employee: ' . $e->getMessage()]);
+    }
+}
+
+// Get departments for dropdown
+if (isset($_GET['action']) && $_GET['action'] === 'departments') {
+    $query = "SELECT id, name FROM departments ORDER BY name";
+    $result = mysqli_query($conn, $query);
+    
+    $departments = [];
+    while ($row = mysqli_fetch_assoc($result)) {
+        $departments[] = $row;
+    }
+    
+    echo json_encode(['success' => true, 'departments' => $departments]);
+}
+?>

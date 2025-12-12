@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HRMS Dashboard</title>
+    <link rel="stylesheet" href="../assets/css/main.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="user-info">
+                <div class="user-profile" id="user-profile">
+                    <div class="profile-avatar" id="profile-avatar">
+                        <span id="avatar-initials">Loading...</span>
+                    </div>
+                </div>
+                <div class="user-name" id="user-name">Loading...</div>
+                <div class="user-email" id="user-email">Loading...</div>
+            </div>
+            <button class="logout-btn" onclick="auth.logout()">Logout</button>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="page-header">
+                <h1 id="dashboard-title">Dashboard</h1>
+            </div>
+
+            <div id="message-container"></div>
+
+            <!-- Dashboard Cards -->
+            <div class="dashboard-cards" id="dashboard-cards">
+                <!-- Cards will be populated based on user role -->
+            </div>
+
+        </main>
+    </div>
+
+    <script src="../assets/js/auth.js"></script>
+    <script src="../assets/js/dashboard.js"></script>
+</body>
+</html>
