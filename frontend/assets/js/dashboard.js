@@ -12,10 +12,13 @@ class DashboardManager {
 
         // Load user data
         await this.loadUserData();
-        
+
+        // Load navigation menu
+        this.loadNavigationMenu();
+
         // Load dashboard cards based on role
         this.loadDashboardCards();
-        
+
         // Setup event listeners
         this.setupEventListeners();
     }
@@ -52,6 +55,70 @@ class DashboardManager {
         avatarInitials.textContent = initials.toUpperCase();
     }
 
+    loadNavigationMenu() {
+        const navMenu = document.getElementById('nav-menu');
+        navMenu.innerHTML = '';
+
+        const menuItems = this.currentUser.role === 'admin' ? this.getAdminMenuItems() : this.getEmployeeMenuItems();
+
+        menuItems.forEach(item => {
+            const li = document.createElement('li');
+            li.className = 'nav-item';
+
+            const a = document.createElement('a');
+            a.className = `nav-link ${this.isCurrentPage(item.page) ? 'active' : ''}`;
+            a.href = '#';
+            a.onclick = (e) => {
+                e.preventDefault();
+                this.navigateTo(item.page);
+            };
+
+            a.innerHTML = `
+                <span class="nav-icon">${item.icon}</span>
+                <span class="nav-text">${item.text}</span>
+            `;
+
+            li.appendChild(a);
+            navMenu.appendChild(li);
+        });
+    }
+
+    getAdminMenuItems() {
+        return [
+            { icon: '🏠', text: 'Dashboard', page: 'dashboard' },
+            { icon: '👥', text: 'Employees', page: 'employees' },
+            { icon: '📊', text: 'Reports', page: 'reports' },
+            { icon: '➕', text: 'Assign Tasks', page: 'assign-tasks' },
+            { icon: '🏖️', text: 'Leave Management', page: 'leave-management' },
+            { icon: '🕒', text: 'All Attendance', page: 'attendance-all' },
+            { icon: '📝', text: 'Daily Updates', page: 'daily-updates' },
+            { icon: '📋', text: 'All Daily Updates', page: 'daily-updates-admin' }
+        ];
+    }
+
+    getEmployeeMenuItems() {
+        return [
+            { icon: '🏠', text: 'Dashboard', page: 'dashboard' },
+            { icon: '🕒', text: 'Attendance', page: 'attendance' },
+            { icon: '📋', text: 'Tasks', page: 'tasks' },
+            { icon: '📝', text: 'Daily Updates', page: 'daily-updates' },
+            { icon: '🏖️', text: 'Leave Request', page: 'leave-request' }
+        ];
+    }
+
+    isCurrentPage(page) {
+        // Simple check based on current URL
+        const currentPath = window.location.pathname;
+        if (page === 'dashboard' && currentPath.includes('dashboard.html')) return true;
+        if (page === 'employees' && currentPath.includes('employees.html')) return true;
+        if (page === 'attendance' && currentPath.includes('attendance.html')) return true;
+        if (page === 'tasks' && currentPath.includes('tasks.html')) return true;
+        if (page === 'daily-updates' && currentPath.includes('daily-updates.html')) return true;
+        if (page === 'leave-requests' && currentPath.includes('leave-requests.html')) return true;
+        // Add more checks as needed
+        return false;
+    }
+
     loadDashboardCards() {
         const cardsContainer = document.getElementById('dashboard-cards');
         cardsContainer.innerHTML = '';
@@ -69,36 +136,42 @@ class DashboardManager {
                 icon: '👥',
                 title: 'Employee Management',
                 description: 'Manage employees and accounts',
+                styleClass: 'card-blue',
                 onClick: () => this.navigateTo('employees')
             },
             {
                 icon: '📊',
                 title: 'Reports',
                 description: 'View attendance and productivity reports',
+                styleClass: 'card-green',
                 onClick: () => this.navigateTo('reports')
             },
             {
                 icon: '➕',
                 title: 'Assign Tasks',
                 description: 'Create and assign tasks to employees',
+                styleClass: 'card-purple',
                 onClick: () => this.navigateTo('assign-tasks')
             },
             {
                 icon: '🏖️',
                 title: 'Leave Management',
                 description: 'Approve or reject leave requests',
+                styleClass: 'card-orange',
                 onClick: () => this.navigateTo('leave-management')
             },
             {
                 icon: '🕒',
                 title: 'All Attendance',
                 description: 'View all employees\' attendance records',
+                styleClass: 'card-teal',
                 onClick: () => this.navigateTo('attendance-all')
             },
             {
                 icon: '📝',
                 title: 'Daily Updates',
                 description: 'View all employee daily updates',
+                styleClass: 'card-pink',
                 onClick: () => this.navigateTo('daily-updates-admin')
             }
         ];
@@ -112,24 +185,28 @@ class DashboardManager {
                 icon: '🕒',
                 title: 'Attendance',
                 description: 'Track your check-in and check-out times',
+                styleClass: 'card-teal',
                 onClick: () => this.navigateTo('attendance')
             },
             {
                 icon: '📋',
                 title: 'Tasks',
                 description: 'View and manage your assigned tasks',
+                styleClass: 'card-purple',
                 onClick: () => this.navigateTo('tasks')
             },
             {
                 icon: '📝',
                 title: 'Daily Updates',
                 description: 'Submit and view your daily progress reports',
+                styleClass: 'card-pink',
                 onClick: () => this.navigateTo('daily-updates')
             },
             {
                 icon: '🏖️',
                 title: 'Leave Request',
                 description: 'Submit leave requests',
+                styleClass: 'card-orange',
                 onClick: () => this.navigateTo('leave-request')
             }
         ];
@@ -139,7 +216,7 @@ class DashboardManager {
 
     createCard(container, cardData) {
         const card = document.createElement('div');
-        card.className = 'card';
+        card.className = `card ${cardData.styleClass || ''}`;
         card.innerHTML = `
             <div class="card-icon">${cardData.icon}</div>
             <div class="card-title">${cardData.title}</div>

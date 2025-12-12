@@ -31,7 +31,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
                 break;
             case 'all_updates':
                 if ($user['role'] === 'admin') {
-                    getAllUpdates($conn);
+                    $employee_id = isset($_GET['employee_id']) ? $_GET['employee_id'] : null;
+                    $month = isset($_GET['month']) ? $_GET['month'] : null;
+                    getAllUpdates($conn, $employee_id, $month);
                 } else {
                     http_response_code(403);
                     echo json_encode(['success' => false, 'message' => 'Access denied']);
@@ -84,19 +86,37 @@ function getMyUpdates($conn, $user_id) {
     ]);
 }
 
-function getAllUpdates($conn) {
+function getAllUpdates($conn, $employee_id = null, $month = null) {
+    $where_clauses = [];
+
+    if ($employee_id) {
+        $employee_id = mysqli_real_escape_string($conn, $employee_id);
+        $where_clauses[] = "d.user_id = '$employee_id'";
+    }
+
+    if ($month) {
+        $month = mysqli_real_escape_string($conn, $month);
+        // Extract year and month from YYYY-MM format
+        $year = substr($month, 0, 4);
+        $month_num = substr($month, 5, 2);
+        $where_clauses[] = "YEAR(d.date) = '$year' AND MONTH(d.date) = '$month_num'";
+    }
+
+    $where_sql = !empty($where_clauses) ? "WHERE " . implode(" AND ", $where_clauses) : "";
+
     $query = mysqli_query($conn, "
-        SELECT d.*, u.name, u.email 
-        FROM daily_updates d 
-        JOIN users u ON d.user_id = u.id 
+        SELECT d.*, u.name, u.email
+        FROM daily_updates d
+        JOIN users u ON d.user_id = u.id
+        $where_sql
         ORDER BY d.date DESC, d.created_at DESC
     ");
-    
+
     $updates = [];
     while ($row = mysqli_fetch_assoc($query)) {
         $updates[] = $row;
     }
-    
+
     echo json_encode([
         'success' => true,
         'updates' => $updates

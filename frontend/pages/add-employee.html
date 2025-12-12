@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Employee - HRMS</title>
+    <link rel="stylesheet" href="../assets/css/main.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="user-info">
+                <div class="user-profile" id="user-profile">
+                    <div class="profile-avatar" id="profile-avatar">
+                        <div class="profile-avatar" id="profile-avatar">
+                            <span id="avatar-initials">Loading...</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="user-name" id="user-name">Loading...</div>
+                <div class="user-email" id="user-email">Loading...</div>
+            </div>
+            <button class="logout-btn" onclick="auth.logout()">Logout</button>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="page-header">
+                <h1>Add New Employee</h1>
+                <div class="header-actions">
+                    <a href="employees.html" class="btn btn-secondary">
+                        <span>⬅️</span> Back to Employees
+                    </a>
+                </div>
+            </div>
+
+            <div id="message-container"></div>
+
+            <!-- Employee Form -->
+            <div class="content-area">
+                <form id="employee-form-element">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="name">Full Name *</label>
+                            <input type="text" id="name" name="name" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="email">Email Address *</label>
+                            <input type="email" id="email" name="email" required>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="password">Password *</label>
+                            <input type="password" id="password" name="password" placeholder="Default: emp123" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="department_id">Department</label>
+                            <select id="department_id" name="department_id">
+                                <option value="">Select Department</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="position">Position</label>
+                            <input type="text" id="position" name="position" placeholder="e.g., Software Developer">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="phone">Phone Number</label>
+                            <input type="tel" id="phone" name="phone" placeholder="+1234567890">
+                        </div>
+                    </div>
+
+                    <div class="form-full-width">
+                        <div class="form-group">
+                            <label for="address">Address</label>
+                            <textarea id="address" name="address" placeholder="Employee address"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="date_of_birth">Date of Birth</label>
+                            <input type="date" id="date_of_birth" name="date_of_birth">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="hire_date">Hire Date</label>
+                            <input type="date" id="hire_date" name="hire_date">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="salary">Salary</label>
+                            <input type="number" id="salary" name="salary" placeholder="50000.00" step="0.01">
+                        </div>
+                    </div>
+
+                    <div class="form-buttons">
+                        <button type="submit" class="btn btn-success">
+                            <span>💾</span> Save Employee
+                        </button>
+                        <a href="employees.html" class="btn btn-secondary">
+                            <span>❌</span> Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </main>
+    </div>
+
+    <script src="../assets/js/auth.js"></script>
+    <script>
+        class AddEmployeeManager {
+            constructor() {
+                this.baseURL = 'http://localhost:8080/hrms/backend/api';
+                this.init();
+            }
+
+            async init() {
+                // Check authentication
+                const user = auth.requireAuth();
+                if (!user || user.role !== 'admin') {
+                    window.location.href = 'login.html';
+                    return;
+                }
+
+                // Set default password
+                document.getElementById('password').value = 'emp123';
+
+                // Load user data
+                this.loadUserData();
+
+                // Load departments
+                await this.loadDepartments();
+
+                // Setup event listeners
+                this.setupEventListeners();
+            }
+
+            loadUserData() {
+                const user = auth.getCurrentUser();
+                if (user) {
+                    document.getElementById('user-name').textContent = user.name;
+                    document.getElementById('user-email').textContent = user.email;
+                    this.updateProfileAvatar(user.name);
+                }
+            }
+
+            updateProfileAvatar(name) {
+                const avatarInitials = document.getElementById('avatar-initials');
+                const names = name.split(' ');
+                let initials = '';
+
+                if (names.length >= 2) {
+                    initials = names[0][0] + names[names.length - 1][0];
+                } else {
+                    initials = names[0].substring(0, 2);
+                }
+
+                avatarInitials.textContent = initials.toUpperCase();
+            }
+
+            async loadDepartments() {
+                try {
+                    const response = await fetch(`${this.baseURL}/employees.php?action=departments`);
+                    const data = await response.json();
+
+                    if (data.success) {
+                        const departmentSelect = document.getElementById('department_id');
+                        departmentSelect.innerHTML = '<option value="">Select Department</option>';
+
+                        data.departments.forEach(dept => {
+                            const option = document.createElement('option');
+                            option.value = dept.id;
+                            option.textContent = dept.name;
+                            departmentSelect.appendChild(option);
+                        });
+                    }
+                } catch (error) {
+                    console.error('Error loading departments:', error);
+                }
+            }
+
+            setupEventListeners() {
+                const form = document.getElementById('employee-form-element');
+                form.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.saveEmployee();
+                });
+            }
+
+            async saveEmployee() {
+                const formData = new FormData(document.getElementById('employee-form-element'));
+                const data = Object.fromEntries(formData.entries());
+
+                // Add action
+                data.action = 'add';
+
+                try {
+                    const response = await fetch(`${this.baseURL}/employees.php`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify(data)
+                    });
+
+                    const result = await response.json();
+
+                    if (result.success) {
+                        this.showMessage(result.message, 'success');
+                        // Redirect to employees list after successful creation
+                        setTimeout(() => {
+                            window.location.href = 'employees.html';
+                        }, 1500);
+                    } else {
+                        this.showMessage(result.message || 'Error saving employee', 'error');
+                    }
+                } catch (error) {
+                    console.error('Error saving employee:', error);
+                    this.showMessage('Error saving employee', 'error');
+                }
+            }
+
+            showMessage(message, type = 'info') {
+                const messageContainer = document.getElementById('message-container');
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `message ${type}`;
+                messageDiv.textContent = message;
+
+                messageContainer.innerHTML = '';
+                messageContainer.appendChild(messageDiv);
+
+                // Auto-hide after 5 seconds for non-success messages
+                if (type !== 'success') {
+                    setTimeout(() => {
+                        if (messageDiv.parentNode) {
+                            messageDiv.parentNode.removeChild(messageDiv);
+                        }
+                    }, 5000);
+                }
+            }
+        }
+
+        // Initialize when DOM is loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            new AddEmployeeManager();
+        });
+    </script>
+</body>
+</html>

@@ -75,10 +75,100 @@ body {
     opacity: 0.8;
 }
 
+/* Sidebar Navigation */
+.sidebar-nav {
+    flex: 1;
+    margin: 20px 0;
+}
+
+.nav-menu {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.nav-item {
+    margin-bottom: 4px;
+}
+
+.nav-link {
+    display: flex;
+    align-items: center;
+    padding: 14px 20px;
+    color: rgba(255, 255, 255, 0.9);
+    text-decoration: none;
+    border-radius: 12px;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    font-size: 15px;
+    font-weight: 500;
+    width: 100%;
+    box-sizing: border-box;
+    position: relative;
+    overflow: hidden;
+    backdrop-filter: blur(10px);
+}
+
+.nav-link::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+    transition: left 0.5s ease;
+}
+
+.nav-link:hover::before {
+    left: 100%;
+}
+
+.nav-link:hover {
+    background: rgba(255, 255, 255, 0.15);
+    transform: translateX(8px) scale(1.02);
+    box-shadow: 0 8px 25px rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+}
+
+.nav-link.active {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.1));
+    border-left: 4px solid #4fc3f7;
+    box-shadow: 0 4px 15px rgba(79, 195, 247, 0.3);
+    color: #ffffff;
+}
+
+.nav-link.active::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 4px;
+    height: 60%;
+    background: linear-gradient(135deg, #4fc3f7, #29b6f6);
+    border-radius: 2px 0 0 2px;
+}
+
+.nav-link .nav-icon {
+    margin-right: 15px;
+    font-size: 20px;
+    width: 24px;
+    text-align: center;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
+    z-index: 1;
+    position: relative;
+}
+
+.nav-link .nav-text {
+    flex: 1;
+    z-index: 1;
+    position: relative;
+}
+
 .sidebar .logout-btn {
     margin-top: auto;
     padding: 12px 20px;
-    background: linear-gradient(135deg, #d9534f, #c9302c);
+    background: linear-gradient(135deg, #ff4444, #cc0000);
     color: white;
     text-decoration: none;
     border-radius: 8px;
@@ -90,9 +180,9 @@ body {
 }
 
 .sidebar .logout-btn:hover {
-    background: linear-gradient(135deg, #c9302c, #ac2925);
+    background: linear-gradient(135deg, #cc0000, #aa0000);
     transform: translateY(-2px);
-    box-shadow: 0 5px 15px rgba(217, 83, 79, 0.4);
+    box-shadow: 0 5px 15px rgba(255, 68, 68, 0.4);
 }
 
 /* Main Content Styles */
@@ -129,7 +219,7 @@ body {
 }
 
 .card {
-    background: linear-gradient(135deg, #ffffff, #f8f9fa);
+    background: linear-gradient(135deg, #f8f9fa, #ffffff);
     border-radius: 15px;
     padding: 25px;
     box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
@@ -160,6 +250,85 @@ body {
 .card-description {
     color: #666;
     font-size: 14px;
+}
+
+/* Unique card background styles */
+.card-blue {
+    background: linear-gradient(135deg, #e3f2fd, #bbdefb);
+    border-left: 5px solid #2196f3;
+}
+
+.card-blue .card-icon {
+    color: #1976d2;
+}
+
+.card-blue .card-title {
+    color: #1976d2;
+}
+
+.card-green {
+    background: linear-gradient(135deg, #e8f5e8, #c8e6c9);
+    border-left: 5px solid #4caf50;
+}
+
+.card-green .card-icon {
+    color: #388e3c;
+}
+
+.card-green .card-title {
+    color: #388e3c;
+}
+
+.card-purple {
+    background: linear-gradient(135deg, #f3e5f5, #e1bee7);
+    border-left: 5px solid #9c27b0;
+}
+
+.card-purple .card-icon {
+    color: #7b1fa2;
+}
+
+.card-purple .card-title {
+    color: #7b1fa2;
+}
+
+.card-orange {
+    background: linear-gradient(135deg, #fff3e0, #ffe0b2);
+    border-left: 5px solid #ff9800;
+}
+
+.card-orange .card-icon {
+    color: #f57c00;
+}
+
+.card-orange .card-title {
+    color: #f57c00;
+}
+
+.card-teal {
+    background: linear-gradient(135deg, #e0f2f1, #b2dfdb);
+    border-left: 5px solid #009688;
+}
+
+.card-teal .card-icon {
+    color: #00796b;
+}
+
+.card-teal .card-title {
+    color: #00796b;
+}
+
+.card-pink {
+    background: linear-gradient(135deg, #fce4ec, #f8bbd9);
+    border-left: 5px solid #e91e63;
+}
+
+.card-pink .card-icon {
+    color: #c2185b;
+}
+
+.card-pink .card-title {
+    color: #c2185b;
 }
 
 /* Content Area */

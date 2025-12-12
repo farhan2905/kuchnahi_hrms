@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Employee - HRMS</title>
+    <link rel="stylesheet" href="../assets/css/main.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="user-info">
+                <div class="user-profile" id="user-profile">
+                    <div class="profile-avatar" id="profile-avatar">
+                        <div class="profile-avatar" id="profile-avatar">
+                            <span id="avatar-initials">Loading...</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="user-name" id="user-name">Loading...</div>
+                <div class="user-email" id="user-email">Loading...</div>
+            </div>
+            <button class="logout-btn" onclick="auth.logout()">Logout</button>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="page-header">
+                <h1>Edit Employee</h1>
+                <div class="header-actions">
+                    <a href="employees.html" class="btn btn-secondary">
+                        <span>⬅️</span> Back to Employees
+                    </a>
+                </div>
+            </div>
+
+            <div id="message-container"></div>
+
+            <!-- Employee Form -->
+            <div class="content-area" id="form-container">
+                <div class="loading">Loading employee data...</div>
+            </div>
+        </main>
+    </div>
+
+    <script src="../assets/js/auth.js"></script>
+    <script>
+        class EditEmployeeManager {
+            constructor() {
+                this.baseURL = 'http://localhost:8080/hrms/backend/api';
+                this.employeeId = null;
+                this.init();
+            }
+
+            async init() {
+                // Check authentication
+                const user = auth.requireAuth();
+                if (!user || user.role !== 'admin') {
+                    window.location.href = 'login.html';
+                    return;
+                }
+
+                // Get employee ID from URL
+                const urlParams = new URLSearchParams(window.location.search);
+                this.employeeId = urlParams.get('id');
+
+                if (!this.employeeId) {
+                    this.showMessage('Invalid employee ID', 'error');
+                    setTimeout(() => {
+                        window.location.href = 'employees.html';
+                    }, 2000);
+                    return;
+                }
+
+                // Load user data
+                this.loadUserData();
+
+                // Load departments and employee data
+                await this.loadDepartments();
+                await this.loadEmployeeData();
+
+                // Setup event listeners
+                this.setupEventListeners();
+            }
+
+            loadUserData() {
+                const user = auth.getCurrentUser();
+                if (user) {
+                    document.getElementById('user-name').textContent = user.name;
+                    document.getElementById('user-email').textContent = user.email;
+                    this.updateProfileAvatar(user.name);
+                }
+            }
+
+            updateProfileAvatar(name) {
+                const avatarInitials = document.getElementById('avatar-initials');
+                const names = name.split(' ');
+                let initials = '';
+
+                if (names.length >= 2) {
+                    initials = names[0][0] + names[names.length - 1][0];
+                } else {
+                    initials = names[0].substring(0, 2);
+                }
+
+                avatarInitials.textContent = initials.toUpperCase();
+            }
+
+            async loadDepartments() {
+                try {
+                    const response = await fetch(`${this.baseURL}/employees.php?action=departments`);
+                    const data = await response.json();
+
+                    if (data.success) {
+                        this.departments = data.departments;
+                    }
+                } catch (error) {
+                    console.error('Error loading departments:', error);
+                }
+            }
+
+            async loadEmployeeData() {
+                try {
+                    const response = await fetch(`${this.baseURL}/employees.php?action=get&id=${this.employeeId}`);
+                    const data = await response.json();
+
+                    if (data.success) {
+                        this.employee = data.employee;
+                        this.renderForm();
+                    } else {
+                        this.showMessage(data.message || 'Error loading employee data', 'error');
+                        setTimeout(() => {
+                            window.location.href = 'employees.html';
+                        }, 2000);
+                    }
+                } catch (error) {
+                    console.error('Error loading employee data:', error);
+                    this.showMessage('Error loading employee data', 'error');
+                    setTimeout(() => {
+                        window.location.href = 'employees.html';
+                    }, 2000);
+                }
+            }
+
+            renderForm() {
+                const container = document.getElementById('form-container');
+                const employee = this.employee;
+
+                const html = `
+                    <form id="employee-form-element">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="name">Full Name *</label>
+                                <input type="text" id="name" name="name" value="${employee.name}" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="email">Email Address *</label>
+                                <input type="email" id="email" name="email" value="${employee.email}" required>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="department_id">Department</label>
+                                <select id="department_id" name="department_id">
+                                    <option value="">Select Department</option>
+                                    ${this.departments.map(dept => `
+                                        <option value="${dept.id}" ${employee.department_id == dept.id ? 'selected' : ''}>${dept.name}</option>
+                                    `).join('')}
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="position">Position</label>
+                                <input type="text" id="position" name="position" value="${employee.position || ''}" placeholder="e.g., Software Developer">
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="phone">Phone Number</label>
+                                <input type="tel" id="phone" name="phone" value="${employee.phone || ''}" placeholder="+1234567890">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="salary">Salary</label>
+                                <input type="number" id="salary" name="salary" value="${employee.salary || ''}" placeholder="50000.00" step="0.01">
+                            </div>
+                        </div>
+
+                        <div class="form-full-width">
+                            <div class="form-group">
+                                <label for="address">Address</label>
+                                <textarea id="address" name="address" placeholder="Employee address">${employee.address || ''}</textarea>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="date_of_birth">Date of Birth</label>
+                                <input type="date" id="date_of_birth" name="date_of_birth" value="${employee.date_of_birth || ''}">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="hire_date">Hire Date</label>
+                                <input type="date" id="hire_date" name="hire_date" value="${employee.hire_date || ''}">
+                            </div>
+                        </div>
+
+                        <div class="form-buttons">
+                            <button type="submit" class="btn btn-success">
+                                <span>💾</span> Update Employee
+                            </button>
+                            <a href="employees.html" class="btn btn-secondary">
+                                <span>❌</span> Cancel
+                            </a>
+                        </div>
+                    </form>
+                `;
+
+                container.innerHTML = html;
+            }
+
+            setupEventListeners() {
+                // Wait for form to be rendered
+                document.addEventListener('submit', (e) => {
+                    if (e.target.id === 'employee-form-element') {
+                        e.preventDefault();
+                        this.updateEmployee();
+                    }
+                });
+            }
+
+            async updateEmployee() {
+                const formData = new FormData(document.getElementById('employee-form-element'));
+                const data = Object.fromEntries(formData.entries());
+
+                // Add action and ID
+                data.action = 'update';
+                data.id = this.employeeId;
+
+                try {
+                    const response = await fetch(`${this.baseURL}/employees.php`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify(data)
+                    });
+
+                    const result = await response.json();
+
+                    if (result.success) {
+                        this.showMessage(result.message, 'success');
+                        // Redirect to employees list after successful update
+                        setTimeout(() => {
+                            window.location.href = 'employees.html';
+                        }, 1500);
+                    } else {
+                        this.showMessage(result.message || 'Error updating employee', 'error');
+                    }
+                } catch (error) {
+                    console.error('Error updating employee:', error);
+                    this.showMessage('Error updating employee', 'error');
+                }
+            }
+
+            showMessage(message, type = 'info') {
+                const messageContainer = document.getElementById('message-container');
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `message ${type}`;
+                messageDiv.textContent = message;
+
+                messageContainer.innerHTML = '';
+                messageContainer.appendChild(messageDiv);
+
+                // Auto-hide after 5 seconds for non-success messages
+                if (type !== 'success') {
+                    setTimeout(() => {
+                        if (messageDiv.parentNode) {
+                            messageDiv.parentNode.removeChild(messageDiv);
+                        }
+                    }, 5000);
+                }
+            }
+        }
+
+        // Initialize when DOM is loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            new EditEmployeeManager();
+        });
+    </script>
+</body>
+</html>
