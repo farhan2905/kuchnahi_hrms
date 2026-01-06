@@ -19,14 +19,22 @@
                 <div class="user-name" id="user-name">Loading...</div>
                 <div class="user-email" id="user-email">Loading...</div>
             </div>
-            <a href="dashboard.html" class="logout-btn">← Back to Dashboard</a>
+             <!-- Navigation Menu -->
+            <nav class="sidebar-nav">
+                <ul class="nav-menu" id="nav-menu">
+                    <!-- Menu items will be populated by JavaScript -->
+                </ul>
+            </nav>
+
+            <button class="logout-btn" onclick="auth.logout()">Logout</button>
+            <!-- <a href="dashboard.html" class="logout-btn">← Back to Dashboard</a> -->
         </aside>
 
         <!-- Main Content -->
         <main class="main-content">
             <div class="page-header">
                 <h1>Leave Requests</h1>
-                <div class="breadcrumb">Home / Leave Requests</div>
+                <!-- <div class="breadcrumb">Home / Leave Requests</div> -->
             </div>
 
             <div id="message-container"></div>
