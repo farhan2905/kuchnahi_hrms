@@ -150,7 +150,7 @@ class LeaveManagement {
 
     async loadLeaveRequests() {
         try {
-            const response = await fetch(`${this.baseURL}/leave-requests.php?action=all_requests`);
+            const response = await fetch(`${this.baseURL}/leave-requests.php?action=all`);
             const data = await response.json();
 
             if (data.success) {
@@ -278,7 +278,7 @@ class LeaveManagement {
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
-                    id: requestId,
+                    request_id: requestId,
                     status: status,
                     approved_by: this.currentUser.id
                 })

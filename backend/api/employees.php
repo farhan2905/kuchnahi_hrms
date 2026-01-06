@@ -267,6 +267,18 @@ function deleteEmployee($id, $conn) {
     mysqli_begin_transaction($conn);
 
     try {
+        // Delete related attendance records
+        mysqli_query($conn, "DELETE FROM attendance WHERE user_id = '$id'");
+
+        // Delete related tasks
+        mysqli_query($conn, "DELETE FROM tasks WHERE user_id = '$id'");
+
+        // Delete related daily updates
+        mysqli_query($conn, "DELETE FROM daily_updates WHERE user_id = '$id'");
+
+        // Delete related leave requests
+        mysqli_query($conn, "DELETE FROM leave_requests WHERE user_id = '$id'");
+
         // Delete employee profile
         mysqli_query($conn, "DELETE FROM employee_profiles WHERE user_id = '$id'");
         

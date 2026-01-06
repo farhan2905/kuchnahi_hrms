@@ -40,17 +40,17 @@ class LeaveRequestManager {
         const avatarInitials = document.getElementById('avatar-initials');
         const names = name.split(' ');
         let initials = '';
-        
+
         if (names.length >= 2) {
             initials = names[0][0] + names[names.length - 1][0];
         } else {
             initials = names[0].substring(0, 2);
         }
-        
+
         avatarInitials.textContent = initials.toUpperCase();
     }
 
-            loadNavigationMenu() {
+    loadNavigationMenu() {
         const navMenu = document.getElementById('nav-menu');
         navMenu.innerHTML = '';
 
@@ -289,7 +289,7 @@ class LeaveRequestManager {
 
     async submitLeaveRequest(event) {
         event.preventDefault();
-        
+         
         const formData = new FormData(event.target);
         const leaveData = {
             name: formData.get('name'),
@@ -320,25 +320,36 @@ class LeaveRequestManager {
         }
 
         try {
-            // For now, we'll just add to local array
-            // In a real implementation, this would send to the backend API
-            const newRequest = {
-                ...leaveData,
-                id: this.leaveRequests.length + 1
-            };
-            
-            this.leaveRequests.unshift(newRequest);
-            this.displayLeaveRequests();
-            
-            // Reset form
-            event.target.reset();
-            
-            // Re-populate user data
-            document.getElementById('leave-name').value = this.currentUser.name;
-            document.getElementById('leave-email').value = this.currentUser.email;
-            
-            this.showMessage('Leave request submitted successfully!', 'success');
-            
+            // Send data to backend API
+            const response = await fetch(`${this.baseURL}/leave-requests.php`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    action: 'create',
+                    ...leaveData
+                })
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                // Reload leave requests to reflect the new submission
+                await this.loadLeaveRequests();
+                
+                // Reset form
+                event.target.reset();
+                
+                // Re-populate user data
+                document.getElementById('leave-name').value = this.currentUser.name;
+                document.getElementById('leave-email').value = this.currentUser.email;
+                
+                this.showMessage('Leave request submitted successfully!', 'success');
+            } else {
+                this.showMessage(result.message || 'Error submitting leave request', 'error');
+            }
+             
         } catch (error) {
             console.error('Error submitting leave request:', error);
             this.showMessage('Error submitting leave request', 'error');

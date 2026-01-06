@@ -275,7 +275,7 @@ class DailyUpdatesManager {
 
     async submitUpdate(event) {
         event.preventDefault();
-        
+         
         const formData = new FormData(event.target);
         const updateData = {
             name: formData.get('name'),
@@ -288,27 +288,38 @@ class DailyUpdatesManager {
         };
 
         try {
-            // For now, we'll just add to local array
-            // In a real implementation, this would send to the backend API
-            const newUpdate = {
-                ...updateData,
-                id: this.updates.length + 1
-            };
-            
-            this.updates.unshift(newUpdate);
-            this.displayUpdates();
-            
-            // Reset form
-            event.target.reset();
-            
-            // Re-populate user data and date
-            document.getElementById('update-name').value = this.currentUser.name;
-            document.getElementById('update-email').value = this.currentUser.email;
-            const today = new Date().toISOString().split('T')[0];
-            document.getElementById('update-date').value = today;
-            
-            this.showMessage('Daily update submitted successfully!', 'success');
-            
+            // Send data to backend API
+            const response = await fetch(`${this.baseURL}/daily-updates.php`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    action: 'create',
+                    ...updateData
+                })
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                // Reload updates to reflect the new submission
+                await this.loadUpdates();
+                
+                // Reset form
+                event.target.reset();
+                
+                // Re-populate user data and date
+                document.getElementById('update-name').value = this.currentUser.name;
+                document.getElementById('update-email').value = this.currentUser.email;
+                const today = new Date().toISOString().split('T')[0];
+                document.getElementById('update-date').value = today;
+                
+                this.showMessage('Daily update submitted successfully!', 'success');
+            } else {
+                this.showMessage(result.message || 'Error submitting daily update', 'error');
+            }
+             
         } catch (error) {
             console.error('Error submitting update:', error);
             this.showMessage('Error submitting daily update', 'error');

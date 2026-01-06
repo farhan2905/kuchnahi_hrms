@@ -37,6 +37,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
                     echo json_encode(['success' => false, 'message' => 'Access denied']);
                 }
                 break;
+            case 'all_assignments':
+                if ($user['role'] === 'admin') {
+                    getAllTaskAssignments($conn);
+                } else {
+                    http_response_code(403);
+                    echo json_encode(['success' => false, 'message' => 'Access denied']);
+                }
+                break;
             default:
                 getMyTasks($conn, $user_id);
         }
@@ -259,4 +267,24 @@ function deleteTask($conn, $user_id, $task_id) {
         echo json_encode(['success' => false, 'message' => 'Task not found or access denied']);
     }
 }
+
+function getAllTaskAssignments($conn) {
+    $query = mysqli_query($conn, "
+        SELECT t.*, u.name as employee_name, u.email as employee_email
+        FROM tasks t
+        JOIN users u ON t.user_id = u.id
+        ORDER BY t.created_at DESC
+    ");
+    
+    $assignments = [];
+    while ($row = mysqli_fetch_assoc($query)) {
+        $assignments[] = $row;
+    }
+    
+    echo json_encode([
+        'success' => true,
+        'assignments' => $assignments
+    ]);
+}
+
 ?>
