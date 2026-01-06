@@ -13,9 +13,7 @@
             <div class="user-info">
                 <div class="user-profile" id="user-profile">
                     <div class="profile-avatar" id="profile-avatar">
-                        <div class="profile-avatar" id="profile-avatar">
-                            <span id="avatar-initials">Loading...</span>
-                        </div>
+                        <span id="avatar-initials">Loading...</span>
                     </div>
                 </div>
                 <div class="user-name" id="user-name">Loading...</div>
@@ -102,6 +100,14 @@
                         </div>
                     </div>
 
+                    <div class="form-full-width">
+                        <div class="form-group">
+                            <label for="profile_image">Profile Picture</label>
+                            <input type="file" id="profile_image" name="profile_image" accept="image/*">
+                            <small style="color: #666; font-size: 12px;">Optional. Upload a profile picture (JPG, PNG, GIF)</small>
+                        </div>
+                    </div>
+
                     <div class="form-buttons">
                         <button type="submit" class="btn btn-success">
                             <span>💾</span> Save Employee
@@ -149,22 +155,29 @@
                 if (user) {
                     document.getElementById('user-name').textContent = user.name;
                     document.getElementById('user-email').textContent = user.email;
-                    this.updateProfileAvatar(user.name);
+                    this.updateProfileAvatar(user.name, user.profile_image);
                 }
             }
 
-            updateProfileAvatar(name) {
-                const avatarInitials = document.getElementById('avatar-initials');
-                const names = name.split(' ');
-                let initials = '';
+            updateProfileAvatar(name, profileImage) {
+                const avatarElement = document.getElementById('profile-avatar');
 
-                if (names.length >= 2) {
-                    initials = names[0][0] + names[names.length - 1][0];
+                if (profileImage) {
+                    // Show profile image
+                    avatarElement.innerHTML = `<img src="${this.baseURL.replace('/api', '')}/${profileImage}" alt="Profile Picture" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;">`;
                 } else {
-                    initials = names[0].substring(0, 2);
-                }
+                    // Show initials as placeholder
+                    const names = name.split(' ');
+                    let initials = '';
 
-                avatarInitials.textContent = initials.toUpperCase();
+                    if (names.length >= 2) {
+                        initials = names[0][0] + names[names.length - 1][0];
+                    } else {
+                        initials = names[0].substring(0, 2);
+                    }
+
+                    avatarElement.innerHTML = `<span id="avatar-initials">${initials.toUpperCase()}</span>`;
+                }
             }
 
             async loadDepartments() {
@@ -198,18 +211,14 @@
 
             async saveEmployee() {
                 const formData = new FormData(document.getElementById('employee-form-element'));
-                const data = Object.fromEntries(formData.entries());
 
-                // Add action
-                data.action = 'add';
+                // Add action to formData
+                formData.append('action', 'add');
 
                 try {
                     const response = await fetch(`${this.baseURL}/employees.php`, {
                         method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                        },
-                        body: JSON.stringify(data)
+                        body: formData
                     });
 
                     const result = await response.json();

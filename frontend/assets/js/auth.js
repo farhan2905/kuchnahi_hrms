@@ -1,6 +1,6 @@
 class AuthManager {
     constructor() {
-        this.baseURL = 'http://localhost:8080/hrms/backend/api';
+        this.baseURL = '/hrms/backend/api';
         this.init();
     }
 

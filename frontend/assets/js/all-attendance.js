@@ -91,7 +91,7 @@ class AllAttendance {
             { icon: '➕', text: 'Assign Tasks', page: 'assign-tasks' },
             { icon: '🏖️', text: 'Leave Management', page: 'leave-management' },
             { icon: '🕒', text: 'All Attendance', page: 'attendance-all' },
-            { icon: '📝', text: 'Daily Updates', page: 'daily-updates-admin' }
+            { icon: '📝', text: 'Daily Updates Management', page: 'daily-updates-admin' }
         ];
     }
 
@@ -111,17 +111,17 @@ class AllAttendance {
 
     navigateTo(page) {
         const pageMap = {
-            'dashboard': 'dashboard.html',
-            'employees': 'employees.html',
-            'reports': 'reports.html',
-            'assign-tasks': 'assign-tasks.html',
-            'leave-management': 'leave-management.html',
-            'attendance-all': 'all-attendance.html',
-            'daily-updates-admin': 'daily-updates-admin.html',
-            'attendance': 'attendance.html',
-            'tasks': 'tasks.html',
-            'daily-updates': 'daily-updates.html',
-            'leave-request': 'leave-requests.html'
+            'dashboard': '/hrms/frontend/pages/dashboard.html',
+            'employees': '/hrms/frontend/pages/employees.html',
+            'reports': '/hrms/frontend/pages/reports.html',
+            'assign-tasks': '/hrms/frontend/pages/assign-tasks.html',
+            'leave-management': '/hrms/frontend/pages/leave-management.html',
+            'attendance-all': '/hrms/frontend/pages/all-attendance.html',
+            'daily-updates-admin': '/hrms/frontend/pages/daily-updates-admin.html',
+            'attendance': '/hrms/frontend/pages/attendance.html',
+            'tasks': '/hrms/frontend/pages/tasks.html',
+            'daily-updates': '/hrms/frontend/pages/daily-updates.html',
+            'leave-request': '/hrms/frontend/pages/leave-requests.html'
         };
 
         const targetPage = pageMap[page];
@@ -151,22 +151,48 @@ class AllAttendance {
 
     async loadAttendanceRecords() {
         try {
-            const response = await fetch(`${this.baseURL}/attendance.php?action=all_records`);
+            const response = await fetch(`${this.baseURL}/attendance.php?action=all`);
             const data = await response.json();
 
             if (data.success) {
-                this.attendanceRecords = data.records;
-                this.attendanceSummary = data.summary || {};
+                // Process attendance records to add computed fields
+                this.attendanceRecords = (data.attendance || []).map(record => {
+                    // Calculate status
+                    let status = 'absent';
+                    if (record.check_in) {
+                        status = 'present';
+                        if (record.check_out) {
+                            // Calculate work hours
+                            const checkInTime = new Date(`2000-01-01 ${record.check_in}`);
+                            const checkOutTime = new Date(`2000-01-01 ${record.check_out}`);
+                            const diffMs = checkOutTime - checkInTime;
+                            const diffHours = diffMs / (1000 * 60 * 60);
+                            record.work_hours = diffHours.toFixed(2) + ' hours';
+                        } else {
+                            record.work_hours = 'In progress';
+                        }
+                    } else {
+                        record.work_hours = '-';
+                    }
+
+                    // Set employee name/email and location
+                    record.employee_name = record.name;
+                    record.employee_email = record.email;
+                    record.location = 'Office';
+
+                    return record;
+                });
+
                 this.filteredRecords = [...this.attendanceRecords];
-                this.displayAttendanceSummary();
+                this.calculateFilteredSummary();  // Compute and display summary
                 this.displayAttendanceRecords();
             } else {
-                this.showMessage('Error loading attendance records', 'error');
+                console.warn('API returned success=false:', data.message);
                 this.displayNoAttendance();
             }
         } catch (error) {
             console.error('Error loading attendance records:', error);
-            this.showMessage('Error loading attendance records', 'error');
+            // Don't show error message, just empty state
             this.displayNoAttendance();
         }
     }

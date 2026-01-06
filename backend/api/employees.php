@@ -2,7 +2,7 @@
 header('Content-Type: application/json');
 header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type, Authorization');
+header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With');
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit(0);
@@ -16,6 +16,26 @@ session_start();
 // Check if user is authenticated and is admin
 if (!isset($_SESSION['user']) || $_SESSION['user']['role'] !== 'admin') {
     echo json_encode(['success' => false, 'message' => 'Unauthorized access']);
+    exit;
+}
+
+// Handle file upload POST requests separately
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
+    $data = $_POST;
+
+    switch ($data['action']) {
+        case 'add':
+            addEmployee($data, $conn);
+            break;
+        case 'update':
+            updateEmployee($data, $conn);
+            break;
+        case 'delete':
+            deleteEmployee($data['id'], $conn);
+            break;
+        default:
+            echo json_encode(['success' => false, 'message' => 'Invalid action']);
+    }
     exit;
 }
 
@@ -53,22 +73,47 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
 }
 
 function getEmployees($conn) {
+    // Try to get profile_image if column exists
+    $profileImageColumn = "";
+    $testQuery = "SHOW COLUMNS FROM employee_profiles LIKE 'profile_image'";
+    $testResult = mysqli_query($conn, $testQuery);
+    if (mysqli_num_rows($testResult) > 0) {
+        $profileImageColumn = ", ep.profile_image";
+    }
+
     $query = "SELECT u.id, u.name, u.email, u.role, u.created_at,
-              ep.department_id, ep.position, ep.phone, ep.address, ep.date_of_birth, 
-              ep.hire_date, ep.salary, d.name as department_name
+              ep.department_id, ep.position, ep.phone, ep.address, ep.date_of_birth,
+              ep.hire_date, ep.salary{$profileImageColumn}, d.name as department_name
               FROM users u
               LEFT JOIN employee_profiles ep ON u.id = ep.user_id
               LEFT JOIN departments d ON ep.department_id = d.id
               WHERE u.role = 'employee'
               ORDER BY u.created_at DESC";
-    
+
     $result = mysqli_query($conn, $query);
-    
+
+    if (!$result) {
+        // If query fails, try without profile_image
+        $fallbackQuery = "SELECT u.id, u.name, u.email, u.role, u.created_at,
+                         ep.department_id, ep.position, ep.phone, ep.address, ep.date_of_birth,
+                         ep.hire_date, ep.salary, d.name as department_name
+                         FROM users u
+                         LEFT JOIN employee_profiles ep ON u.id = ep.user_id
+                         LEFT JOIN departments d ON ep.department_id = d.id
+                         WHERE u.role = 'employee'
+                         ORDER BY u.created_at DESC";
+        $result = mysqli_query($conn, $fallbackQuery);
+    }
+
     $employees = [];
     while ($row = mysqli_fetch_assoc($result)) {
+        // Add profile_image as null if not in result
+        if (!isset($row['profile_image'])) {
+            $row['profile_image'] = null;
+        }
         $employees[] = $row;
     }
-    
+
     echo json_encode(['success' => true, 'employees' => $employees]);
 }
 
@@ -105,7 +150,7 @@ function addEmployee($data, $conn) {
     // Check if email already exists
     $checkQuery = "SELECT id FROM users WHERE email = '$email'";
     $checkResult = mysqli_query($conn, $checkQuery);
-    
+
     if (mysqli_num_rows($checkResult) > 0) {
         echo json_encode(['success' => false, 'message' => 'Email already exists']);
         return;
@@ -120,12 +165,31 @@ function addEmployee($data, $conn) {
         mysqli_query($conn, $userQuery);
         $user_id = mysqli_insert_id($conn);
 
+        // Handle profile image upload
+        $profileImagePath = null;
+        if (isset($_FILES['profile_image']) && $_FILES['profile_image']['error'] === UPLOAD_ERR_OK) {
+            $uploadDir = '../../uploads/profiles/';
+            if (!is_dir($uploadDir)) {
+                mkdir($uploadDir, 0755, true);
+            }
+
+            $fileExtension = pathinfo($_FILES['profile_image']['name'], PATHINFO_EXTENSION);
+            $fileName = 'profile_' . $user_id . '_' . time() . '.' . $fileExtension;
+            $uploadPath = $uploadDir . $fileName;
+
+            if (move_uploaded_file($_FILES['profile_image']['tmp_name'], $uploadPath)) {
+                $profileImagePath = 'uploads/profiles/' . $fileName;
+            }
+        }
+
         // Insert employee profile
-        $profileQuery = "INSERT INTO employee_profiles (user_id, department_id, position, phone, address, date_of_birth, hire_date, salary) 
-                        VALUES ('$user_id', " . ($department_id ? "'$department_id'" : 'NULL') . ", " . 
-                        ($position ? "'$position'" : 'NULL') . ", " . ($phone ? "'$phone'" : 'NULL') . ", " . 
-                        ($address ? "'$address'" : 'NULL') . ", " . ($date_of_birth ? "'$date_of_birth'" : 'NULL') . ", " . 
-                        ($hire_date ? "'$hire_date'" : 'NULL') . ", " . ($salary ? "'$salary'" : 'NULL') . ")";
+        $profileQuery = "INSERT INTO employee_profiles (user_id, department_id, position, phone, address, date_of_birth, hire_date, salary, profile_image)
+                        VALUES ('$user_id', " . ($department_id ? "'$department_id'" : 'NULL') . ", " .
+                        ($position ? "'$position'" : 'NULL') . ", " . ($phone ? "'$phone'" : 'NULL') . ", " .
+                        ($address ? "'$address'" : 'NULL') . ", " . ($date_of_birth ? "'$date_of_birth'" : 'NULL') . ", " .
+                        ($hire_date ? "'$hire_date'" : 'NULL') . ", " . ($salary ? "'$salary'" : 'NULL') . ", " .
+                        ($profileImagePath ? "'$profileImagePath'" : 'NULL') . ")";
+
         mysqli_query($conn, $profileQuery);
 
         mysqli_commit($conn);
@@ -151,7 +215,7 @@ function updateEmployee($data, $conn) {
     // Check if email already exists for another user
     $checkQuery = "SELECT id FROM users WHERE email = '$email' AND id != '$id'";
     $checkResult = mysqli_query($conn, $checkQuery);
-    
+
     if (mysqli_num_rows($checkResult) > 0) {
         echo json_encode(['success' => false, 'message' => 'Email already exists']);
         return;
@@ -168,22 +232,22 @@ function updateEmployee($data, $conn) {
         // Update or insert employee profile
         $profileCheckQuery = "SELECT id FROM employee_profiles WHERE user_id = '$id'";
         $profileCheckResult = mysqli_query($conn, $profileCheckQuery);
-        
+
         if (mysqli_num_rows($profileCheckResult) > 0) {
-            $profileQuery = "UPDATE employee_profiles SET 
-                           department_id = " . ($department_id ? "'$department_id'" : 'NULL') . ", 
-                           position = " . ($position ? "'$position'" : 'NULL') . ", 
-                           phone = " . ($phone ? "'$phone'" : 'NULL') . ", 
-                           address = " . ($address ? "'$address'" : 'NULL') . ", 
-                           date_of_birth = " . ($date_of_birth ? "'$date_of_birth'" : 'NULL') . ", 
-                           hire_date = " . ($hire_date ? "'$hire_date'" : 'NULL') . ", 
-                           salary = " . ($salary ? "'$salary'" : 'NULL') . 
+            $profileQuery = "UPDATE employee_profiles SET
+                           department_id = " . ($department_id ? "'$department_id'" : 'NULL') . ",
+                           position = " . ($position ? "'$position'" : 'NULL') . ",
+                           phone = " . ($phone ? "'$phone'" : 'NULL') . ",
+                           address = " . ($address ? "'$address'" : 'NULL') . ",
+                           date_of_birth = " . ($date_of_birth ? "'$date_of_birth'" : 'NULL') . ",
+                           hire_date = " . ($hire_date ? "'$hire_date'" : 'NULL') . ",
+                           salary = " . ($salary ? "'$salary'" : 'NULL') .
                            " WHERE user_id = '$id'";
         } else {
-            $profileQuery = "INSERT INTO employee_profiles (user_id, department_id, position, phone, address, date_of_birth, hire_date, salary) 
-                           VALUES ('$id', " . ($department_id ? "'$department_id'" : 'NULL') . ", " . 
-                           ($position ? "'$position'" : 'NULL') . ", " . ($phone ? "'$phone'" : 'NULL') . ", " . 
-                           ($address ? "'$address'" : 'NULL') . ", " . ($date_of_birth ? "'$date_of_birth'" : 'NULL') . ", " . 
+            $profileQuery = "INSERT INTO employee_profiles (user_id, department_id, position, phone, address, date_of_birth, hire_date, salary)
+                           VALUES ('$id', " . ($department_id ? "'$department_id'" : 'NULL') . ", " .
+                           ($position ? "'$position'" : 'NULL') . ", " . ($phone ? "'$phone'" : 'NULL') . ", " .
+                           ($address ? "'$address'" : 'NULL') . ", " . ($date_of_birth ? "'$date_of_birth'" : 'NULL') . ", " .
                            ($hire_date ? "'$hire_date'" : 'NULL') . ", " . ($salary ? "'$salary'" : 'NULL') . ")";
         }
         mysqli_query($conn, $profileQuery);

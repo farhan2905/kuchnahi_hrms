@@ -51,6 +51,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
             case 'create':
                 createTask($conn, $user_id, $data);
                 break;
+            case 'assign':
+                if ($user['role'] === 'admin') {
+                    assignTask($conn, $user_id, $data);
+                } else {
+                    http_response_code(403);
+                    echo json_encode(['success' => false, 'message' => 'Admin access required']);
+                }
+                break;
             case 'update_status':
                 updateTaskStatus($conn, $user_id, $data);
                 break;
@@ -199,15 +207,46 @@ function updateTask($conn, $user_id, $data) {
     }
 }
 
+function assignTask($conn, $admin_id, $data) {
+    $employee_id = mysqli_real_escape_string($conn, $data['employee_id']);
+    $title = mysqli_real_escape_string($conn, $data['title']);
+    $description = mysqli_real_escape_string($conn, $data['description'] ?? '');
+    $due_date = mysqli_real_escape_string($conn, $data['due_date'] ?? null);
+    $priority = mysqli_real_escape_string($conn, $data['priority'] ?? 'medium');
+
+    // Verify employee exists and is not an admin (admins shouldn't get assigned tasks)
+    $employee_check = mysqli_query($conn, "SELECT * FROM users WHERE id = '$employee_id' AND role = 'employee'");
+    if (mysqli_num_rows($employee_check) === 0) {
+        echo json_encode(['success' => false, 'message' => 'Invalid employee']);
+        return;
+    }
+
+    $query = mysqli_query($conn, "
+        INSERT INTO tasks (user_id, title, description, due_date, priority, assigned_by)
+        VALUES ('$employee_id', '$title', '$description', " . ($due_date ? "'$due_date'" : "NULL") . ", '$priority', '$admin_id')
+    ");
+
+    if ($query) {
+        $task_id = mysqli_insert_id($conn);
+        echo json_encode([
+            'success' => true,
+            'message' => 'Task assigned successfully',
+            'task_id' => $task_id
+        ]);
+    } else {
+        echo json_encode(['success' => false, 'message' => 'Failed to assign task']);
+    }
+}
+
 function deleteTask($conn, $user_id, $task_id) {
     $task_id = mysqli_real_escape_string($conn, $task_id);
-    
+
     // Verify task belongs to user
     $check_query = mysqli_query($conn, "SELECT * FROM tasks WHERE id = '$task_id' AND user_id = '$user_id'");
-    
+
     if (mysqli_num_rows($check_query) > 0) {
         $query = mysqli_query($conn, "DELETE FROM tasks WHERE id = '$task_id' AND user_id = '$user_id'");
-        
+
         if ($query) {
             echo json_encode([
                 'success' => true,

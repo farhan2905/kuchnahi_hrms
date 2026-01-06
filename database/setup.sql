@@ -32,9 +32,11 @@ CREATE TABLE IF NOT EXISTS tasks (
     status ENUM('pending', 'in_progress', 'completed') DEFAULT 'pending',
     priority ENUM('low', 'medium', 'high', 'urgent') DEFAULT 'medium',
     completed_at DATETIME,
+    assigned_by INT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    FOREIGN KEY (user_id) REFERENCES users(id)
+    FOREIGN KEY (user_id) REFERENCES users(id),
+    FOREIGN KEY (assigned_by) REFERENCES users(id)
 );
 
 -- Enhanced Daily updates table
@@ -97,6 +99,7 @@ CREATE TABLE IF NOT EXISTS employee_profiles (
     date_of_birth DATE,
     hire_date DATE,
     salary DECIMAL(10,2),
+    profile_image VARCHAR(255),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users(id),

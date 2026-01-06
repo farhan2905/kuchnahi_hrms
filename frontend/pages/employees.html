@@ -11,13 +11,11 @@
         <!-- Sidebar -->
         <aside class="sidebar">
             <div class="user-info">
-                <div class="user-profile" id="user-profile">
-                    <div class="profile-avatar" id="profile-avatar">
-                        <div class="profile-avatar" id="profile-avatar">
-                            <span id="avatar-initials">Loading...</span>
-                        </div>
-                    </div>
+            <div class="user-profile" id="user-profile">
+                <div class="profile-avatar" id="profile-avatar">
+                    <span id="avatar-initials">Loading...</span>
                 </div>
+            </div>
                 <div class="user-name" id="user-name">Loading...</div>
                 <div class="user-email" id="user-email">Loading...</div>
             </div>
@@ -219,22 +217,29 @@
                 if (user) {
                     document.getElementById('user-name').textContent = user.name;
                     document.getElementById('user-email').textContent = user.email;
-                    this.updateProfileAvatar(user.name);
+                    this.updateProfileAvatar(user.name, user.profile_image || null);
                 }
             }
 
-            updateProfileAvatar(name) {
-                const avatarInitials = document.getElementById('avatar-initials');
-                const names = name.split(' ');
-                let initials = '';
+            updateProfileAvatar(name, profileImage) {
+                const avatarElement = document.getElementById('profile-avatar');
 
-                if (names.length >= 2) {
-                    initials = names[0][0] + names[names.length - 1][0];
+                if (profileImage) {
+                    // Show profile image
+                    avatarElement.innerHTML = `<img src="${this.baseURL.replace('/api', '')}/${profileImage}" alt="Profile Picture" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;">`;
                 } else {
-                    initials = names[0].substring(0, 2);
-                }
+                    // Show initials as placeholder
+                    const names = name.split(' ');
+                    let initials = '';
 
-                avatarInitials.textContent = initials.toUpperCase();
+                    if (names.length >= 2) {
+                        initials = names[0][0] + names[names.length - 1][0];
+                    } else {
+                        initials = names[0].substring(0, 2);
+                    }
+
+                    avatarElement.innerHTML = `<span id="avatar-initials">${initials.toUpperCase()}</span>`;
+                }
             }
 
             loadNavigationMenu() {
@@ -276,7 +281,7 @@
                     { icon: '➕', text: 'Assign Tasks', page: 'assign-tasks' },
                     { icon: '🏖️', text: 'Leave Management', page: 'leave-management' },
                     { icon: '🕒', text: 'All Attendance', page: 'attendance-all' },
-                    { icon: '📝', text: 'Daily Updates', page: 'daily-updates-admin' }
+                    { icon: '📝', text: 'Daily Updates Management', page: 'daily-updates-admin' }
                 ];
             }
 
@@ -292,12 +297,25 @@
 
             isCurrentPage(page) {
                 const currentPath = window.location.pathname;
+
+                // Special handling for daily updates pages based on user role
+                if (page === 'daily-updates' || page === 'daily-updates-admin') {
+                    const user = auth.getCurrentUser();
+                    if (page === 'daily-updates-admin' && user.role === 'admin') {
+                        return currentPath.includes('daily-updates-admin.html');
+                    } else if (page === 'daily-updates' && user.role === 'employee') {
+                        return currentPath.includes('daily-updates.html') && !currentPath.includes('daily-updates-admin.html');
+                    }
+                    return false;
+                }
+
+                // Regular page checks
                 if (page === 'dashboard' && currentPath.includes('dashboard.html')) return true;
                 if (page === 'employees' && currentPath.includes('employees.html')) return true;
                 if (page === 'attendance' && currentPath.includes('attendance.html')) return true;
                 if (page === 'tasks' && currentPath.includes('tasks.html')) return true;
-                if (page === 'daily-updates' && currentPath.includes('daily-updates.html')) return true;
                 if (page === 'leave-requests' && currentPath.includes('leave-requests.html')) return true;
+
                 return false;
             }
 

@@ -532,28 +532,338 @@ h3 {
     color: #003366;
 }
 
+/* Mobile Navigation Toggle */
+.menu-toggle {
+    display: none;
+    position: fixed;
+    top: 15px;
+    left: 15px;
+    z-index: 1001;
+    background: linear-gradient(135deg, #003366, #005599);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 10px;
+    cursor: pointer;
+    box-shadow: 0 4px 15px rgba(0, 51, 102, 0.3);
+}
+
+.menu-toggle:hover {
+    background: linear-gradient(135deg, #005599, #0077cc);
+}
+
 /* Responsive Design */
 @media (max-width: 768px) {
+    .menu-toggle {
+        display: block;
+    }
+
     .app-container {
         flex-direction: column;
     }
-    
+
     .sidebar {
-        width: 100%;
-        min-height: auto;
-        padding: 15px;
+        position: fixed;
+        top: 0;
+        left: -250px;
+        width: 250px;
+        height: 100vh;
+        z-index: 1000;
+        transition: left 0.3s ease;
+        min-height: 100vh;
+        padding: 20px;
     }
-    
+
+    .sidebar.open {
+        left: 0;
+    }
+
     .main-content {
-        padding: 15px;
+        padding: 20px 15px;
+        margin-top: 0;
     }
-    
+
+    .sidebar-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.5);
+        z-index: 999;
+        display: none;
+    }
+
+    .sidebar-overlay.active {
+        display: block;
+    }
+
+    /* Page Header */
+    .page-header {
+        margin-bottom: 20px;
+        margin-top: 10px;
+    }
+
+    .page-header h1 {
+        font-size: 24px;
+        margin-bottom: 5px;
+    }
+
+    .breadcrumb {
+        font-size: 12px;
+    }
+
+    /* Dashboard Cards */
     .dashboard-cards {
         grid-template-columns: 1fr;
+        gap: 15px;
+        margin-bottom: 20px;
     }
-    
+
     .card {
         padding: 20px;
+        margin: 0;
+    }
+
+    .card-icon {
+        font-size: 32px;
+        margin-bottom: 12px;
+    }
+
+    .card-title {
+        font-size: 20px;
+        margin-bottom: 8px;
+    }
+
+    .card-description {
+        font-size: 13px;
+        line-height: 1.4;
+    }
+
+    /* Content Areas */
+    .content-area {
+        padding: 20px 15px;
+        margin-bottom: 15px;
+        border-radius: 12px;
+    }
+
+    h1 {
+        font-size: 24px;
+        margin-bottom: 20px;
+    }
+
+    h2 {
+        font-size: 20px;
+        margin-bottom: 15px;
+    }
+
+    /* Tables - Make them responsive */
+    .table-responsive {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        margin-top: 15px;
+    }
+
+    .table {
+        min-width: 600px;
+        font-size: 14px;
+    }
+
+    .table th,
+    .table td {
+        padding: 10px 8px;
+        white-space: nowrap;
+    }
+
+    /* Forms */
+    .form-row {
+        grid-template-columns: 1fr !important;
+        gap: 15px;
+    }
+
+    .form-group {
+        margin-bottom: 15px;
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+        font-size: 16px; /* Prevents zoom on iOS */
+        padding: 14px;
+    }
+
+    /* Buttons */
+    .btn {
+        padding: 14px 20px;
+        font-size: 16px;
+        width: 100%;
+        margin-bottom: 10px;
+    }
+
+    /* Task Management */
+    .filter-container {
+        grid-template-columns: 1fr !important;
+        gap: 15px;
+    }
+
+    .tasks-grid {
+        grid-template-columns: 1fr !important;
+        gap: 15px;
+    }
+
+    .task-card {
+        padding: 15px;
+    }
+
+    .task-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
+
+    .task-badges {
+        flex-direction: row;
+        align-self: flex-end;
+        margin-top: 0;
+    }
+
+    .task-footer {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        padding-top: 10px;
+    }
+
+    .task-due {
+        order: 2;
+    }
+
+    .task-actions {
+        order: 1;
+    }
+
+    /* Modal */
+    .modal-content {
+        width: 95%;
+        max-width: 95%;
+        margin: 20px 10px;
+        max-height: 90vh;
+    }
+
+    .modal-body {
+        padding: 20px 15px;
+    }
+
+    /* Status Info */
+    .status-info {
+        padding: 12px;
+        margin-bottom: 15px;
+    }
+
+    /* Current Time */
+    .current-time {
+        font-size: 32px;
+        margin-bottom: 15px;
+    }
+
+    /* Back Button */
+    .back-btn {
+        padding: 12px 15px;
+        font-size: 14px;
+        margin-bottom: 15px;
+    }
+
+    /* Sidebar adjustments */
+    .sidebar .user-info {
+        margin-bottom: 20px;
+    }
+
+    .profile-avatar {
+        width: 60px;
+        height: 60px;
+        margin-bottom: 8px;
+    }
+
+    .profile-avatar span {
+        font-size: 18px;
+    }
+
+    .sidebar .user-name {
+        font-size: 16px;
+        margin-bottom: 3px;
+    }
+
+    .sidebar .user-email {
+        font-size: 12px;
+    }
+
+    .nav-link {
+        padding: 12px 15px;
+        font-size: 14px;
+    }
+
+    .nav-link .nav-icon {
+        margin-right: 12px;
+        font-size: 18px;
+        width: 20px;
+    }
+
+    .sidebar .logout-btn {
+        padding: 14px 20px;
+        font-size: 15px;
+    }
+}
+
+/* Extra small screens */
+@media (max-width: 480px) {
+    .main-content {
+        padding: 15px 10px;
+    }
+
+    .content-area {
+        padding: 15px 10px;
+        border-radius: 8px;
+    }
+
+    .card {
+        padding: 15px;
+    }
+
+    .card-icon {
+        font-size: 28px;
+    }
+
+    .card-title {
+        font-size: 18px;
+    }
+
+    .page-header h1 {
+        font-size: 20px;
+    }
+
+    h2 {
+        font-size: 18px;
+    }
+
+    .btn {
+        padding: 16px 20px;
+        font-size: 16px;
+    }
+
+    .table {
+        font-size: 12px;
+        min-width: 500px;
+    }
+
+    .modal-content {
+        width: 100%;
+        margin: 10px;
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+        padding: 16px;
     }
 }
 

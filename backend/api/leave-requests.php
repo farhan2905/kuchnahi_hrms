@@ -67,13 +67,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 function handleCreateLeaveRequest($conn, $user_id) {
     $data = json_decode(file_get_contents('php://input'), true);
-    
+
     $name = mysqli_real_escape_string($conn, $data['name']);
     $email = mysqli_real_escape_string($conn, $data['email']);
     $leave_type = mysqli_real_escape_string($conn, $data['leave_type']);
     $start_date = mysqli_real_escape_string($conn, $data['start_date']);
     $end_date = mysqli_real_escape_string($conn, $data['end_date']);
     $reason = mysqli_real_escape_string($conn, $data['reason']);
+
+    // Handle file attachment upload
+    $attachmentPath = null;
+    if (isset($_FILES['attachment']) && $_FILES['attachment']['error'] === UPLOAD_ERR_OK) {
+        $uploadDir = '../../uploads/attachments/';
+        if (!is_dir($uploadDir)) {
+            mkdir($uploadDir, 0755, true);
+        }
+
+        $fileExtension = pathinfo($_FILES['attachment']['name'], PATHINFO_EXTENSION);
+        $fileName = 'leave_' . $user_id . '_' . time() . '.' . $fileExtension;
+        $uploadPath = $uploadDir . $fileName;
+
+        if (move_uploaded_file($_FILES['attachment']['tmp_name'], $uploadPath)) {
+            $attachmentPath = 'uploads/attachments/' . $fileName;
+        }
+    }
     
     // Validate dates
     $start = new DateTime($start_date);
@@ -109,8 +126,9 @@ function handleCreateLeaveRequest($conn, $user_id) {
     }
     
     $query = mysqli_query($conn, "
-        INSERT INTO leave_requests (user_id, name, email, leave_type, start_date, end_date, reason, status) 
-        VALUES ('$user_id', '$name', '$email', '$leave_type', '$start_date', '$end_date', '$reason', 'pending')
+        INSERT INTO leave_requests (user_id, name, email, leave_type, start_date, end_date, reason, status, attachment)
+        VALUES ('$user_id', '$name', '$email', '$leave_type', '$start_date', '$end_date', '$reason', 'pending', " .
+        ($attachmentPath ? "'$attachmentPath'" : 'NULL') . ")
     ");
     
     if ($query) {

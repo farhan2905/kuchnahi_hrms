@@ -80,7 +80,7 @@ class AttendanceManager {
             { icon: '➕', text: 'Assign Tasks', page: 'assign-tasks' },
             { icon: '🏖️', text: 'Leave Management', page: 'leave-management' },
             { icon: '🕒', text: 'All Attendance', page: 'attendance-all' },
-            { icon: '📝', text: 'Daily Updates', page: 'daily-updates-admin' }
+            { icon: '📝', text: 'Daily Updates Management', page: 'daily-updates-admin' }
         ];
     }
 
@@ -107,17 +107,17 @@ class AttendanceManager {
 
     navigateTo(page) {
         const pageMap = {
-            'dashboard': 'dashboard.html',
-            'employees': 'employees.html',
-            'reports': 'reports.html',
-            'assign-tasks': 'assign-tasks.html',
-            'leave-management': 'leave-management.html',
-            'attendance-all': 'attendance-all.html',
-            'daily-updates-admin': 'daily-updates-admin.html',
-            'attendance': 'attendance.html',
-            'tasks': 'tasks.html',
-            'daily-updates': 'daily-updates.html',
-            'leave-request': 'leave-requests.html'
+            'dashboard': '/hrms/frontend/pages/dashboard.html',
+            'employees': '/hrms/frontend/pages/employees.html',
+            'reports': '/hrms/frontend/pages/reports.html',
+            'assign-tasks': '/hrms/frontend/pages/assign-tasks.html',
+            'leave-management': '/hrms/frontend/pages/leave-management.html',
+            'attendance-all': '/hrms/frontend/pages/all-attendance.html',
+            'daily-updates-admin': '/hrms/frontend/pages/daily-updates-admin.html',
+            'attendance': '/hrms/frontend/pages/attendance.html',
+            'tasks': '/hrms/frontend/pages/tasks.html',
+            'daily-updates': '/hrms/frontend/pages/daily-updates.html',
+            'leave-request': '/hrms/frontend/pages/leave-requests.html'
         };
 
         const targetPage = pageMap[page];
@@ -131,6 +131,9 @@ class AttendanceManager {
     async loadTodayAttendance() {
         try {
             const response = await fetch(`${this.baseURL}/attendance.php?action=today`);
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+            }
             const result = await response.json();
 
             if (result.success) {
@@ -138,11 +141,16 @@ class AttendanceManager {
                 this.updateAttendanceStatus(result);
                 this.updateActionButtons(result.status);
             } else {
-                this.showMessage('Error loading today\'s attendance', 'error');
+                console.warn('API returned success=false:', result.message);
+                // Show friendly message that attendance tracking is available but no data yet
+                this.updateAttendanceStatus({ attendance: null, status: 'not_started' });
+                this.updateActionButtons('not_started');
             }
         } catch (error) {
             console.error('Error loading today\'s attendance:', error);
-            this.showMessage('Error loading today\'s attendance', 'error');
+            // Don't show error, just show default state
+            this.updateAttendanceStatus({ attendance: null, status: 'not_started' });
+            this.updateActionButtons('not_started');
         }
     }
 
@@ -248,16 +256,22 @@ class AttendanceManager {
     async loadWeekAttendance() {
         try {
             const response = await fetch(`${this.baseURL}/attendance.php?action=week`);
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+            }
             const result = await response.json();
 
             if (result.success) {
-                this.displayWeekAttendance(result.attendance);
+                this.displayWeekAttendance(result.attendance || []);
             } else {
-                this.showMessage('Error loading week attendance', 'error');
+                console.warn('API returned success=false:', result.message);
+                // Still show the empty table
+                this.displayWeekAttendance([]);
             }
         } catch (error) {
             console.error('Error loading week attendance:', error);
-            this.showMessage('Error loading week attendance', 'error');
+            // Show empty week attendance instead of error
+            this.displayWeekAttendance([]);
         }
     }
 
