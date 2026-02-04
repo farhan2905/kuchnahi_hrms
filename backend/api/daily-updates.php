@@ -3,6 +3,7 @@ header('Content-Type: application/json');
 header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization');
+header('Access-Control-Allow-Credentials: true');
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit(0);
@@ -22,6 +23,9 @@ if (!isset($_SESSION['user'])) {
 
 $user = $_SESSION['user'];
 $user_id = $user['id'];
+$userRole = $user['role'] ?? '';
+$adminRoles = ['owner', 'partner', 'cto', 'tl', 'admin'];
+$isAdmin = in_array($userRole, $adminRoles);
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     if (isset($_GET['action'])) {
@@ -30,7 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
                 getMyUpdates($conn, $user_id);
                 break;
             case 'all_updates':
-                if ($user['role'] === 'admin') {
+                if ($isAdmin) {
                     $employee_id = isset($_GET['employee_id']) ? $_GET['employee_id'] : null;
                     $month = isset($_GET['month']) ? $_GET['month'] : null;
                     getAllUpdates($conn, $employee_id, $month);

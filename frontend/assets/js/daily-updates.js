@@ -1,6 +1,6 @@
 class DailyUpdatesManager {
     constructor() {
-        this.baseURL = 'http://localhost:8080/hrms/backend/api';
+        this.baseURL = '/hrms/backend/api';
         this.currentUser = null;
         this.updates = [];
         this.init();
@@ -27,14 +27,14 @@ class DailyUpdatesManager {
     loadUserData() {
         document.getElementById('user-name').textContent = this.currentUser.name;
         document.getElementById('user-email').textContent = this.currentUser.email;
-        
+
         // Update profile avatar with initials
         this.updateProfileAvatar(this.currentUser.name);
 
         // Pre-fill form with user data
         document.getElementById('update-name').value = this.currentUser.name;
         document.getElementById('update-email').value = this.currentUser.email;
-        
+
         // Set today's date as default
         const today = new Date().toISOString().split('T')[0];
         document.getElementById('update-date').value = today;
@@ -58,7 +58,8 @@ class DailyUpdatesManager {
         const navMenu = document.getElementById('nav-menu');
         navMenu.innerHTML = '';
 
-        const menuItems = this.currentUser.role === 'admin' ? this.getAdminMenuItems() : this.getEmployeeMenuItems();
+        const adminRoles = ['owner', 'partner', 'cto', 'tl', 'admin'];
+        const menuItems = adminRoles.includes(this.currentUser.role) ? this.getAdminMenuItems() : this.getEmployeeMenuItems();
 
         menuItems.forEach(item => {
             const li = document.createElement('li');
@@ -106,12 +107,13 @@ class DailyUpdatesManager {
 
     isCurrentPage(page) {
         const currentPath = window.location.pathname;
+        const adminRoles = ['owner', 'partner', 'cto', 'tl', 'admin'];
 
         // Special handling for daily updates pages based on user role
         if (page === 'daily-updates' || page === 'daily-updates-admin') {
-            if (page === 'daily-updates-admin' && this.currentUser.role === 'admin') {
+            if (page === 'daily-updates-admin' && adminRoles.includes(this.currentUser.role)) {
                 return currentPath.includes('daily-updates-admin.html');
-            } else if (page === 'daily-updates' && this.currentUser.role === 'employee') {
+            } else if (page === 'daily-updates' && !adminRoles.includes(this.currentUser.role)) {
                 return currentPath.includes('daily-updates.html') && !currentPath.includes('daily-updates-admin.html');
             }
             return false;
@@ -164,15 +166,13 @@ class DailyUpdatesManager {
                 this.displayUpdates();
             } else {
                 this.showMessage('Error loading updates', 'error');
-                // Fallback to mock data for demo purposes
-                this.updates = this.getMockUpdates();
+                this.updates = [];
                 this.displayUpdates();
             }
         } catch (error) {
             console.error('Error loading updates:', error);
             this.showMessage('Error loading updates', 'error');
-            // Fallback to mock data for demo purposes
-            this.updates = this.getMockUpdates();
+            this.updates = [];
             this.displayUpdates();
         }
     }
@@ -229,7 +229,7 @@ class DailyUpdatesManager {
 
     displayUpdates() {
         const container = document.getElementById('updates-container');
-        
+
         if (this.updates.length === 0) {
             container.innerHTML = '<p>No daily updates found.</p>';
             return;
@@ -275,7 +275,7 @@ class DailyUpdatesManager {
 
     async submitUpdate(event) {
         event.preventDefault();
-         
+
         const formData = new FormData(event.target);
         const updateData = {
             name: formData.get('name'),
@@ -305,21 +305,21 @@ class DailyUpdatesManager {
             if (result.success) {
                 // Reload updates to reflect the new submission
                 await this.loadUpdates();
-                
+
                 // Reset form
                 event.target.reset();
-                
+
                 // Re-populate user data and date
                 document.getElementById('update-name').value = this.currentUser.name;
                 document.getElementById('update-email').value = this.currentUser.email;
                 const today = new Date().toISOString().split('T')[0];
                 document.getElementById('update-date').value = today;
-                
+
                 this.showMessage('Daily update submitted successfully!', 'success');
             } else {
                 this.showMessage(result.message || 'Error submitting daily update', 'error');
             }
-             
+
         } catch (error) {
             console.error('Error submitting update:', error);
             this.showMessage('Error submitting daily update', 'error');
@@ -330,8 +330,8 @@ class DailyUpdatesManager {
         // Form validation - remove minimum character requirement
         const form = document.getElementById('daily-update-form');
         const taskDescription = document.getElementById('update-task-description');
-        
-        taskDescription.addEventListener('input', function() {
+
+        taskDescription.addEventListener('input', function () {
             // No minimum character requirement - can be empty or any length
             this.setCustomValidity('');
         });
@@ -344,10 +344,10 @@ class DailyUpdatesManager {
         const messageDiv = document.createElement('div');
         messageDiv.className = `message ${type}`;
         messageDiv.textContent = message;
-        
+
         messageContainer.innerHTML = '';
         messageContainer.appendChild(messageDiv);
-        
+
         // Auto-hide after 5 seconds
         setTimeout(() => {
             if (messageDiv.parentNode) {
@@ -361,3 +361,4 @@ class DailyUpdatesManager {
 document.addEventListener('DOMContentLoaded', () => {
     window.dailyUpdatesManager = new DailyUpdatesManager();
 });
+

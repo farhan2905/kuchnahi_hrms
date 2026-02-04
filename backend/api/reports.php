@@ -3,6 +3,7 @@ header('Content-Type: application/json');
 header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: GET, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization');
+header('Access-Control-Allow-Credentials: true');
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit(0);
@@ -14,7 +15,10 @@ require_once '../middleware/auth-check.php';
 session_start();
 
 // Check authentication and admin role
-if (!isset($_SESSION['user']) || $_SESSION['user']['role'] !== 'admin') {
+$userRole = $_SESSION['user']['role'] ?? '';
+$adminRoles = ['owner', 'partner', 'cto', 'tl', 'admin'];
+
+if (!isset($_SESSION['user']) || !in_array($userRole, $adminRoles)) {
     http_response_code(403);
     echo json_encode(['success' => false, 'message' => 'Access denied']);
     exit;
@@ -37,6 +41,9 @@ switch ($_GET['action']) {
         break;
     case 'task_report':
         getTaskReport($conn, $_GET['month'] ?? null);
+        break;
+    case 'today_tasks':
+        getTodayTasksReport($conn);
         break;
     default:
         echo json_encode(['success' => false, 'message' => 'Invalid action']);
@@ -245,6 +252,70 @@ function getTaskReport($conn, $month = null) {
         'success' => true,
         'month' => $monthStr,
         'stats' => $stats,
+        'employee_stats' => $employeeStats
+    ]);
+}
+
+function getTodayTasksReport($conn) {
+    $today = date('Y-m-d');
+    
+    // Get all tasks created or due today
+    $tasksQuery = mysqli_query($conn, "
+        SELECT t.*, u.name as employee_name, u.email as employee_email
+        FROM tasks t
+        JOIN users u ON t.user_id = u.id
+        WHERE DATE(t.created_at) = '$today' OR t.due_date = '$today'
+        ORDER BY t.created_at DESC
+    ");
+    
+    $todayTasks = [];
+    while ($row = mysqli_fetch_assoc($tasksQuery)) {
+        $todayTasks[] = $row;
+    }
+    
+    // Get tasks by status
+    $assignedToday = mysqli_fetch_assoc(mysqli_query($conn, "
+        SELECT COUNT(*) as count FROM tasks WHERE DATE(created_at) = '$today'
+    "))['count'];
+    
+    $completedToday = mysqli_fetch_assoc(mysqli_query($conn, "
+        SELECT COUNT(*) as count FROM tasks WHERE DATE(completed_at) = '$today' OR 
+        (DATE(updated_at) = '$today' AND status = 'completed')
+    "))['count'];
+    
+    $pendingToday = mysqli_fetch_assoc(mysqli_query($conn, "
+        SELECT COUNT(*) as count FROM tasks WHERE status IN ('pending', 'in_progress') AND due_date >= '$today'
+    "))['count'];
+    
+    // Get employee-wise task summary
+    $empQuery = mysqli_query($conn, "
+        SELECT u.name, u.email,
+               COUNT(t.id) as total_assigned,
+               COUNT(CASE WHEN t.status = 'completed' AND (DATE(t.completed_at) = '$today' OR DATE(t.updated_at) = '$today') THEN 1 END) as completed_today,
+               COUNT(CASE WHEN t.status IN ('pending', 'in_progress') THEN 1 END) as pending
+        FROM users u
+        LEFT JOIN tasks t ON u.id = t.user_id AND (DATE(t.created_at) = '$today' OR t.due_date = '$today')
+        WHERE u.role = 'employee'
+        GROUP BY u.id, u.name, u.email
+        HAVING total_assigned > 0 OR completed_today > 0
+        ORDER BY u.name
+    ");
+    
+    $employeeStats = [];
+    while ($row = mysqli_fetch_assoc($empQuery)) {
+        $employeeStats[] = $row;
+    }
+    
+    echo json_encode([
+        'success' => true,
+        'date' => $today,
+        'stats' => [
+            'assigned_today' => $assignedToday,
+            'completed_today' => $completedToday,
+            'pending' => $pendingToday,
+            'total_active' => $assignedToday + $pendingToday
+        ],
+        'tasks' => $todayTasks,
         'employee_stats' => $employeeStats
     ]);
 }

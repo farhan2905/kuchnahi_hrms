@@ -1,13 +1,23 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Add Employee - HRMS</title>
     <link rel="stylesheet" href="../assets/css/main.css">
 </head>
+
 <body>
     <div class="app-container">
+        <!-- Mobile Menu Toggle -->
+        <button class="menu-toggle" id="menu-toggle" onclick="toggleSidebar()">
+            <span>☰</span> Menu
+        </button>
+
+        <!-- Sidebar Overlay for Mobile -->
+        <div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
+
         <!-- Sidebar -->
         <aside class="sidebar">
             <div class="user-info">
@@ -19,6 +29,14 @@
                 <div class="user-name" id="user-name">Loading...</div>
                 <div class="user-email" id="user-email">Loading...</div>
             </div>
+
+            <!-- Navigation Menu -->
+            <nav class="sidebar-nav">
+                <ul class="nav-menu" id="nav-menu">
+                    <!-- Menu items will be populated by JavaScript -->
+                </ul>
+            </nav>
+
             <button class="logout-btn" onclick="auth.logout()">Logout</button>
         </aside>
 
@@ -104,7 +122,8 @@
                         <div class="form-group">
                             <label for="profile_image">Profile Picture</label>
                             <input type="file" id="profile_image" name="profile_image" accept="image/*">
-                            <small style="color: #666; font-size: 12px;">Optional. Upload a profile picture (JPG, PNG, GIF)</small>
+                            <small style="color: #666; font-size: 12px;">Optional. Upload a profile picture (JPG, PNG,
+                                GIF)</small>
                         </div>
                     </div>
 
@@ -125,14 +144,15 @@
     <script>
         class AddEmployeeManager {
             constructor() {
-                this.baseURL = 'http://localhost:8080/hrms/backend/api';
+                this.baseURL = '/hrms/backend/api';
                 this.init();
             }
 
             async init() {
                 // Check authentication
                 const user = auth.requireAuth();
-                if (!user || user.role !== 'admin') {
+                const adminRoles = ['owner', 'partner', 'cto', 'tl', 'admin'];
+                if (!user || !adminRoles.includes(user.role)) {
                     window.location.href = 'login.html';
                     return;
                 }
@@ -142,6 +162,9 @@
 
                 // Load user data
                 this.loadUserData();
+
+                // Load navigation menu
+                this.loadNavigationMenu();
 
                 // Load departments
                 await this.loadDepartments();
@@ -178,6 +201,52 @@
 
                     avatarElement.innerHTML = `<span id="avatar-initials">${initials.toUpperCase()}</span>`;
                 }
+            }
+
+            loadNavigationMenu() {
+                const user = auth.getCurrentUser();
+                if (!user) return;
+
+                const navMenu = document.getElementById('nav-menu');
+                navMenu.innerHTML = '';
+
+                const adminRoles = ['owner', 'partner', 'cto', 'tl', 'admin'];
+                const menuItems = adminRoles.includes(user.role) ? this.getAdminMenuItems() : this.getEmployeeMenuItems();
+
+                menuItems.forEach(item => {
+                    const li = document.createElement('li');
+                    li.className = 'nav-item';
+
+                    const a = document.createElement('a');
+                    a.className = 'nav-link';
+                    a.href = item.href;
+                    a.innerHTML = `<span class="nav-icon">${item.icon}</span><span class="nav-text">${item.text}</span>`;
+
+                    li.appendChild(a);
+                    navMenu.appendChild(li);
+                });
+            }
+
+            getAdminMenuItems() {
+                return [
+                    { icon: '🏠', text: 'Dashboard', href: 'dashboard.html' },
+                    { icon: '👥', text: 'Employees', href: 'employees.html' },
+                    { icon: '📊', text: 'Reports', href: 'reports.html' },
+                    { icon: '➕', text: 'Assign Tasks', href: 'assign-tasks.html' },
+                    { icon: '🏖️', text: 'Leave Management', href: 'leave-management.html' },
+                    { icon: '🕒', text: 'All Attendance', href: 'all-attendance.html' },
+                    { icon: '📝', text: 'Daily Updates Management', href: 'daily-updates-admin.html' }
+                ];
+            }
+
+            getEmployeeMenuItems() {
+                return [
+                    { icon: '🏠', text: 'Dashboard', href: 'dashboard.html' },
+                    { icon: '🕒', text: 'Attendance', href: 'attendance.html' },
+                    { icon: '📋', text: 'Tasks', href: 'tasks.html' },
+                    { icon: '📝', text: 'Daily Updates', href: 'daily-updates.html' },
+                    { icon: '🏖️', text: 'Leave Request', href: 'leave-requests.html' }
+                ];
             }
 
             async loadDepartments() {
@@ -264,4 +333,5 @@
         });
     </script>
 </body>
+
 </html>

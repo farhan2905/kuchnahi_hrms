@@ -1,6 +1,6 @@
 class AllAttendance {
     constructor() {
-        this.baseURL = 'http://localhost:8080/hrms/backend/api';
+        this.baseURL = '/hrms/backend/api';
         this.currentUser = null;
         this.employees = [];
         this.attendanceRecords = [];
@@ -12,7 +12,8 @@ class AllAttendance {
     async init() {
         // Check authentication
         this.currentUser = auth.requireAuth();
-        if (!this.currentUser || this.currentUser.role !== 'admin') {
+        const adminRoles = ['owner', 'partner', 'cto', 'tl', 'admin'];
+        if (!this.currentUser || !adminRoles.includes(this.currentUser.role)) {
             window.location.href = 'login.html';
             return;
         }
@@ -419,3 +420,4 @@ class AllAttendance {
 document.addEventListener('DOMContentLoaded', () => {
     window.allAttendance = new AllAttendance();
 });
+

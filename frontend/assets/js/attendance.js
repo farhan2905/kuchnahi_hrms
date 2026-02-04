@@ -1,6 +1,6 @@
 class AttendanceManager {
     constructor() {
-        this.baseURL = 'http://localhost:8080/hrms/backend/api';
+        this.baseURL = '/hrms/backend/api';
         this.currentUser = null;
         this.attendanceData = null;
         this.init();
@@ -25,7 +25,7 @@ class AttendanceManager {
     loadUserData() {
         document.getElementById('user-name').textContent = this.currentUser.name;
         document.getElementById('user-email').textContent = this.currentUser.email;
-        
+
         // Update profile avatar with initials
         this.updateProfileAvatar(this.currentUser.name);
     }
@@ -34,13 +34,13 @@ class AttendanceManager {
         const avatarInitials = document.getElementById('avatar-initials');
         const names = name.split(' ');
         let initials = '';
-        
+
         if (names.length >= 2) {
             initials = names[0][0] + names[names.length - 1][0];
         } else {
             initials = names[0].substring(0, 2);
         }
-        
+
         avatarInitials.textContent = initials.toUpperCase();
     }
 
@@ -48,7 +48,8 @@ class AttendanceManager {
         const navMenu = document.getElementById('nav-menu');
         navMenu.innerHTML = '';
 
-        const menuItems = this.currentUser.role === 'admin' ? this.getAdminMenuItems() : this.getEmployeeMenuItems();
+        const adminRoles = ['owner', 'partner', 'cto', 'tl', 'admin'];
+        const menuItems = adminRoles.includes(this.currentUser.role) ? this.getAdminMenuItems() : this.getEmployeeMenuItems();
 
         menuItems.forEach(item => {
             const li = document.createElement('li');
@@ -156,13 +157,13 @@ class AttendanceManager {
 
     updateAttendanceStatus(result) {
         const statusDiv = document.getElementById('attendance-status');
-        
+
         if (result.attendance && result.status !== 'not_started') {
             const attendance = result.attendance;
             let html = `
                 <p><strong>Last Check In:</strong> ${attendance.check_in}</p>
             `;
-            
+
             if (attendance.check_out) {
                 html += `<p><strong>Last Check Out:</strong> ${attendance.check_out}</p>`;
                 const hours = this.calculateHours(attendance.check_in, attendance.check_out);
@@ -170,7 +171,7 @@ class AttendanceManager {
             } else {
                 html += `<p><strong>Status:</strong> Currently checked in</p>`;
             }
-            
+
             statusDiv.innerHTML = html;
         } else {
             statusDiv.innerHTML = '<p>You haven\'t checked in today</p>';
@@ -179,7 +180,7 @@ class AttendanceManager {
 
     updateActionButtons(status) {
         const buttonsDiv = document.getElementById('action-buttons');
-        
+
         if (status === 'not_started') {
             buttonsDiv.innerHTML = `
                 <button class="btn btn-success" onclick="attendanceManager.checkIn()">
@@ -277,7 +278,7 @@ class AttendanceManager {
 
     displayWeekAttendance(attendanceRecords) {
         const tableDiv = document.getElementById('week-attendance-table');
-        
+
         if (attendanceRecords.length === 0) {
             tableDiv.innerHTML = '<p>No attendance records for this week.</p>';
             return;
@@ -302,9 +303,9 @@ class AttendanceManager {
                 day: 'numeric',
                 year: 'numeric'
             });
-            
+
             const checkOut = record.check_out || '-';
-            const hours = record.check_in && record.check_out ? 
+            const hours = record.check_in && record.check_out ?
                 this.calculateHours(record.check_in, record.check_out) : '-';
 
             tableHTML += `
@@ -334,10 +335,10 @@ class AttendanceManager {
         const messageDiv = document.createElement('div');
         messageDiv.className = `message ${type}`;
         messageDiv.textContent = message;
-        
+
         messageContainer.innerHTML = '';
         messageContainer.appendChild(messageDiv);
-        
+
         // Auto-hide after 5 seconds
         setTimeout(() => {
             if (messageDiv.parentNode) {
@@ -351,3 +352,4 @@ class AttendanceManager {
 document.addEventListener('DOMContentLoaded', () => {
     window.attendanceManager = new AttendanceManager();
 });
+

@@ -38,7 +38,8 @@ class AuthManager {
                     action: 'login',
                     email: email,
                     password: password
-                })
+                }),
+                credentials: 'include'
             });
 
             const result = await response.json();
@@ -76,7 +77,9 @@ class AuthManager {
         const currentPath = window.location.pathname;
         if (currentPath.includes('login.html') || currentPath === '/' || currentPath.endsWith('/hrms/')) {
             try {
-                const response = await fetch(`${this.baseURL}/auth.php?action=check`);
+                const response = await fetch(`${this.baseURL}/auth.php?action=check`, {
+                    credentials: 'include'
+                });
                 const result = await response.json();
 
                 if (result.authenticated) {
@@ -98,7 +101,8 @@ class AuthManager {
                 },
                 body: JSON.stringify({
                     action: 'logout'
-                })
+                }),
+                credentials: 'include'
             });
 
             const result = await response.json();
@@ -131,12 +135,20 @@ class AuthManager {
 
     requireAdmin() {
         const user = this.requireAuth();
-        if (user.role !== 'admin') {
+        const adminRoles = ['owner', 'partner', 'cto', 'tl', 'admin'];
+        if (!adminRoles.includes(user.role)) {
             alert('Access denied. Admin privileges required.');
             window.location.href = '../pages/dashboard.html';
             return false;
         }
         return user;
+    }
+
+    hasAdminAccess() {
+        const user = this.getCurrentUser();
+        if (!user) return false;
+        const adminRoles = ['owner', 'partner', 'cto', 'tl', 'admin'];
+        return adminRoles.includes(user.role);
     }
 }
 
@@ -145,3 +157,50 @@ const auth = new AuthManager();
 
 // Make auth available globally
 window.auth = auth;
+
+// Global functions for mobile sidebar (accessible from HTML onclick)
+function toggleSidebar() {
+    const sidebar = document.querySelector('.sidebar');
+    const overlay = document.querySelector('.sidebar-overlay');
+    const body = document.body;
+    
+    if (sidebar) {
+        const isClosed = sidebar.classList.contains('closed');
+        
+        if (isClosed) {
+            sidebar.classList.remove('closed');
+            body.classList.add('sidebar-open');
+            if (overlay) overlay.classList.add('active');
+        } else {
+            sidebar.classList.add('closed');
+            body.classList.remove('sidebar-open');
+            if (overlay) overlay.classList.remove('active');
+        }
+        
+        // Save state to localStorage
+        localStorage.setItem('sidebarState', isClosed ? 'open' : 'closed');
+    }
+}
+
+function closeSidebar() {
+    const sidebar = document.querySelector('.sidebar');
+    const overlay = document.querySelector('.sidebar-overlay');
+    const body = document.body;
+    
+    if (sidebar && !sidebar.classList.contains('closed')) {
+        sidebar.classList.add('closed');
+        body.classList.remove('sidebar-open');
+        if (overlay) overlay.classList.remove('active');
+        localStorage.setItem('sidebarState', 'closed');
+    }
+}
+
+// Initialize sidebar state from localStorage
+document.addEventListener('DOMContentLoaded', function() {
+    const sidebar = document.querySelector('.sidebar');
+    const savedState = localStorage.getItem('sidebarState');
+    
+    if (sidebar && savedState === 'closed') {
+        sidebar.classList.add('closed');
+    }
+});

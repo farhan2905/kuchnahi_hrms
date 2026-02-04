@@ -8,6 +8,14 @@
 </head>
 <body>
     <div class="app-container">
+        <!-- Mobile Menu Toggle -->
+        <button class="menu-toggle" id="menu-toggle" onclick="toggleSidebar()">
+            <span>☰</span> Menu
+        </button>
+
+        <!-- Sidebar Overlay for Mobile -->
+        <div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
+
         <!-- Sidebar -->
         <aside class="sidebar">
             <div class="user-info">
@@ -95,6 +103,15 @@
                                 Generate Task Report
                             </button>
                         </div>
+                    </div>
+
+                    <div class="report-card">
+                        <div class="report-icon">📅</div>
+                        <h3>Today's Tasks</h3>
+                        <p>View today's tasks assigned, completed & pending by employee</p>
+                        <button class="btn btn-primary" onclick="reports.generateTodayTasksReport()">
+                            View Today's Tasks
+                        </button>
                     </div>
                 </div>
             </div>
@@ -256,3 +273,4 @@
     <script src="../assets/js/reports.js"></script>
 </body>
 </html>
+

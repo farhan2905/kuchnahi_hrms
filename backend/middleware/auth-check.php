@@ -16,9 +16,20 @@ function requireAuth() {
 
 function requireAdmin() {
     $user = requireAuth();
-    if ($user['role'] !== 'admin') {
+    $adminRoles = ['owner', 'partner', 'cto', 'tl', 'admin'];
+    if (!in_array($user['role'], $adminRoles)) {
         http_response_code(403);
         echo json_encode(['success' => false, 'message' => 'Admin access required']);
+        exit();
+    }
+    return $user;
+}
+
+function requireRole($allowedRoles) {
+    $user = requireAuth();
+    if (!in_array($user['role'], $allowedRoles)) {
+        http_response_code(403);
+        echo json_encode(['success' => false, 'message' => 'Access denied']);
         exit();
     }
     return $user;

@@ -1,21 +1,33 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Employee Management - HRMS</title>
     <link rel="stylesheet" href="../assets/css/main.css">
 </head>
+
 <body>
-    <div class="app-container">
+    <div class="app-container">`n <!-- Mobile Menu Toggle -->`n <button class="menu-toggle" id="menu-toggle"
+            onclick="toggleSidebar()">`n <span>?</span> Menu`n </button>`n`n <!-- Sidebar Overlay for Mobile -->`n <div
+            class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
+        <!-- Mobile Menu Toggle -->
+        <button class="menu-toggle" id="menu-toggle" onclick="toggleSidebar()">
+            <span>☰</span> Menu
+        </button>
+
+        <!-- Sidebar Overlay for Mobile -->
+        <div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
+
         <!-- Sidebar -->
         <aside class="sidebar">
             <div class="user-info">
-            <div class="user-profile" id="user-profile">
-                <div class="profile-avatar" id="profile-avatar">
-                    <span id="avatar-initials">Loading...</span>
+                <div class="user-profile" id="user-profile">
+                    <div class="profile-avatar" id="profile-avatar">
+                        <span id="avatar-initials">Loading...</span>
+                    </div>
                 </div>
-            </div>
                 <div class="user-name" id="user-name">Loading...</div>
                 <div class="user-email" id="user-email">Loading...</div>
             </div>
@@ -47,7 +59,8 @@
             <div class="content-area">
                 <div class="filter-container">
                     <div class="form-group">
-                        <input type="text" id="searchInput" placeholder="Search employees..." onkeyup="filterEmployees()">
+                        <input type="text" id="searchInput" placeholder="Search employees..."
+                            onkeyup="filterEmployees()">
                     </div>
                     <div class="form-group">
                         <select id="departmentFilter" onchange="filterEmployees()">
@@ -184,7 +197,7 @@
     <script>
         class EmployeeManager {
             constructor() {
-                this.baseURL = 'http://localhost:8080/hrms/backend/api';
+                this.baseURL = '/hrms/backend/api';
                 this.employees = [];
                 this.departments = [];
                 this.init();
@@ -192,8 +205,8 @@
 
             async init() {
                 // Check authentication
-                const user = auth.requireAuth();
-                if (!user || user.role !== 'admin') {
+                const user = auth.getCurrentUser();
+                if (!user || !['owner', 'partner', 'cto', 'tl', 'admin'].includes(user.role)) {
                     window.location.href = 'login.html';
                     return;
                 }
@@ -249,7 +262,8 @@
                 const navMenu = document.getElementById('nav-menu');
                 navMenu.innerHTML = '';
 
-                const menuItems = user.role === 'admin' ? this.getAdminMenuItems() : this.getEmployeeMenuItems();
+                const adminRoles = ['owner', 'partner', 'cto', 'tl', 'admin'];
+                const menuItems = adminRoles.includes(user.role) ? this.getAdminMenuItems() : this.getEmployeeMenuItems();
 
                 menuItems.forEach(item => {
                     const li = document.createElement('li');
@@ -521,4 +535,5 @@
         });
     </script>
 </body>
+
 </html>

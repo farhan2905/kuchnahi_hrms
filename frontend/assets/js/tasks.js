@@ -1,6 +1,6 @@
 class TaskManager {
     constructor() {
-        this.baseURL = 'http://localhost:8080/hrms/backend/api';
+        this.baseURL = '/hrms/backend/api';
         this.currentUser = null;
         this.tasks = [];
         this.filteredTasks = [];
@@ -14,13 +14,13 @@ class TaskManager {
 
         // Load user data
         this.loadUserData();
-        
+
         // Load navigation menu
         this.loadNavigationMenu();
-        
+
         // Load tasks
         await this.loadTasks();
-         
+
         // Setup event listeners
         this.setupEventListeners();
     }
@@ -28,7 +28,7 @@ class TaskManager {
     loadUserData() {
         document.getElementById('user-name').textContent = this.currentUser.name;
         document.getElementById('user-email').textContent = this.currentUser.email;
-        
+
         // Update profile avatar with initials
         this.updateProfileAvatar(this.currentUser.name);
     }
@@ -37,20 +37,21 @@ class TaskManager {
         const avatarInitials = document.getElementById('avatar-initials');
         const names = name.split(' ');
         let initials = '';
-        
+
         if (names.length >= 2) {
             initials = names[0][0] + names[names.length - 1][0];
         } else {
             initials = names[0].substring(0, 2);
         }
-        
+
         avatarInitials.textContent = initials.toUpperCase();
     }
-        loadNavigationMenu() {
+    loadNavigationMenu() {
         const navMenu = document.getElementById('nav-menu');
         navMenu.innerHTML = '';
 
-        const menuItems = this.currentUser.role === 'admin' ? this.getAdminMenuItems() : this.getEmployeeMenuItems();
+        const adminRoles = ['owner', 'partner', 'cto', 'tl', 'admin'];
+        const menuItems = adminRoles.includes(this.currentUser.role) ? this.getAdminMenuItems() : this.getEmployeeMenuItems();
 
         menuItems.forEach(item => {
             const li = document.createElement('li');
@@ -142,17 +143,15 @@ class TaskManager {
                 this.displayTasks();
             } else {
                 this.showMessage('Error loading tasks', 'error');
-                // Fallback to mock data for demo purposes
-                this.tasks = this.getMockTasks();
-                this.filteredTasks = [...this.tasks];
+                this.tasks = [];
+                this.filteredTasks = [];
                 this.displayTasks();
             }
         } catch (error) {
             console.error('Error loading tasks:', error);
             this.showMessage('Error loading tasks', 'error');
-            // Fallback to mock data for demo purposes
-            this.tasks = this.getMockTasks();
-            this.filteredTasks = [...this.tasks];
+            this.tasks = [];
+            this.filteredTasks = [];
             this.displayTasks();
         }
     }
@@ -214,7 +213,7 @@ class TaskManager {
 
     displayTasks() {
         const container = document.getElementById('tasks-container');
-        
+
         if (this.filteredTasks.length === 0) {
             container.innerHTML = '<p>No tasks found.</p>';
             return;
@@ -283,10 +282,10 @@ class TaskManager {
 
     formatDate(dateString) {
         const date = new Date(dateString);
-        return date.toLocaleDateString('en-US', { 
-            month: 'short', 
-            day: 'numeric', 
-            year: 'numeric' 
+        return date.toLocaleDateString('en-US', {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric'
         });
     }
 
@@ -304,7 +303,7 @@ class TaskManager {
     }
 
 
-    updateTaskStatus(taskId) {
+    async updateTaskStatus(taskId) {
         const task = this.tasks.find(t => t.id === taskId);
         if (!task) return;
 
@@ -313,14 +312,37 @@ class TaskManager {
         const nextIndex = (currentIndex + 1) % statusOptions.length;
         const newStatus = statusOptions[nextIndex];
 
-        // Update the task
-        task.status = newStatus;
-        task.updated_at = new Date().toISOString().split('T')[0];
+        try {
+            const response = await fetch(`${this.baseURL}/tasks.php`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    action: 'update_status',
+                    task_id: taskId,
+                    status: newStatus
+                })
+            });
 
-        // Refresh display
-        this.filterTasks();
+            const result = await response.json();
 
-        this.showMessage(`Task status updated to ${this.formatStatus(newStatus)}`, 'success');
+            if (result.success) {
+                // Update local state
+                task.status = newStatus;
+                task.updated_at = new Date().toISOString().split('T')[0];
+
+                // Refresh display
+                this.filterTasks();
+
+                this.showMessage(`Task status updated to ${this.formatStatus(newStatus)}`, 'success');
+            } else {
+                this.showMessage(result.message || 'Error updating task status', 'error');
+            }
+        } catch (error) {
+            console.error('Error updating task status:', error);
+            this.showMessage('Error updating task status', 'error');
+        }
     }
 
     setupEventListeners() {
@@ -332,10 +354,10 @@ class TaskManager {
         const messageDiv = document.createElement('div');
         messageDiv.className = `message ${type}`;
         messageDiv.textContent = message;
-        
+
         messageContainer.innerHTML = '';
         messageContainer.appendChild(messageDiv);
-        
+
         // Auto-hide after 5 seconds
         setTimeout(() => {
             if (messageDiv.parentNode) {
@@ -349,3 +371,4 @@ class TaskManager {
 document.addEventListener('DOMContentLoaded', () => {
     window.taskManager = new TaskManager();
 });
+

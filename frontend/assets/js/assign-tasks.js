@@ -1,6 +1,6 @@
 class AssignTasks {
     constructor() {
-        this.baseURL = 'http://localhost:8080/hrms/backend/api';
+        this.baseURL = '/hrms/backend/api';
         this.currentUser = null;
         this.employees = [];
         this.taskAssignments = [];
@@ -10,7 +10,10 @@ class AssignTasks {
     async init() {
         // Check authentication
         this.currentUser = auth.requireAuth();
-        if (!this.currentUser || this.currentUser.role !== 'admin') {
+
+        // Allow owner, partner, cto, tl, and admin to assign tasks
+        const canAssignTasks = ['owner', 'partner', 'cto', 'tl', 'admin'].includes(this.currentUser?.role);
+        if (!this.currentUser || !canAssignTasks) {
             window.location.href = 'login.html';
             return;
         }
@@ -60,7 +63,8 @@ class AssignTasks {
         const navMenu = document.getElementById('nav-menu');
         navMenu.innerHTML = '';
 
-        const menuItems = user.role === 'admin' ? this.getAdminMenuItems() : this.getEmployeeMenuItems();
+        const adminRoles = ['owner', 'partner', 'cto', 'tl', 'admin'];
+        const menuItems = adminRoles.includes(user.role) ? this.getAdminMenuItems() : this.getEmployeeMenuItems();
 
         menuItems.forEach(item => {
             const li = document.createElement('li');
@@ -305,3 +309,4 @@ class AssignTasks {
 document.addEventListener('DOMContentLoaded', () => {
     window.assignTasks = new AssignTasks();
 });
+

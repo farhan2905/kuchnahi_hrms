@@ -22,6 +22,9 @@ if (!isset($_SESSION['user'])) {
 
 $user = $_SESSION['user'];
 $user_id = $user['id'];
+$userRole = $user['role'] ?? '';
+$adminRoles = ['owner', 'partner', 'cto', 'tl', 'admin'];
+$isAdmin = in_array($userRole, $adminRoles);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $data = json_decode(file_get_contents('php://input'), true);
@@ -48,7 +51,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 getWeekAttendance($conn, $user_id);
                 break;
             case 'all':
-                if ($user['role'] === 'admin') {
+                if ($isAdmin) {
                     getAllAttendance($conn);
                 } else {
                     http_response_code(403);

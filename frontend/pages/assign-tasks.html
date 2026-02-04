@@ -7,7 +7,15 @@
     <link rel="stylesheet" href="../assets/css/main.css">
 </head>
 <body>
-    <div class="app-container">
+    <div class="app-container">`n        <!-- Mobile Menu Toggle -->`n        <button class="menu-toggle" id="menu-toggle" onclick="toggleSidebar()">`n            <span>?</span> Menu`n        </button>`n`n        <!-- Sidebar Overlay for Mobile -->`n        <div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
+        <!-- Mobile Menu Toggle -->
+        <button class="menu-toggle" id="menu-toggle" onclick="toggleSidebar()">
+            <span>☰</span> Menu
+        </button>
+
+        <!-- Sidebar Overlay for Mobile -->
+        <div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
+
         <!-- Sidebar -->
         <aside class="sidebar">
             <div class="user-info">
@@ -100,123 +108,12 @@
     </div>
 
     <style>
-        .task-form {
-            background: white;
-            border-radius: 12px;
-            padding: 20px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-        }
-
-        .form-row {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 15px;
-        }
-
-        .form-group {
-            margin-bottom: 15px;
-        }
-
-        .form-group label {
-            display: block;
-            margin-bottom: 5px;
-            font-weight: 600;
-        }
-
-        .form-group input,
-        .form-group select,
-        .form-group textarea {
-            width: 100%;
-            padding: 8px 12px;
-            border: 1px solid #ddd;
-            border-radius: 6px;
-            font-size: 14px;
-        }
-
-        .form-actions {
-            display: flex;
-            gap: 10px;
-            justify-content: flex-start;
-            margin-top: 20px;
-        }
-
-        .btn {
-            padding: 10px 20px;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 14px;
-            transition: background-color 0.3s;
-        }
-
-        .btn-primary {
-            background-color: #003366;
-            color: white;
-        }
-
-        .btn-primary:hover {
-            background-color: #002244;
-        }
-
-        .btn-secondary {
-            background-color: #6c757d;
-            color: white;
-        }
-
-        .btn-secondary:hover {
-            background-color: #545b62;
-        }
-
-        .task-assignment-item {
-            background: #f8f9fa;
-            border-radius: 12px;
-            padding: 20px;
-            margin-bottom: 15px;
-            border-left: 4px solid #003366;
-        }
-
-        .task-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            margin-bottom: 15px;
-        }
-
-        .task-employee-info {
-            flex: 1;
-        }
-
-        .task-employee-name {
-            font-size: 18px;
-            font-weight: bold;
-            color: #003366;
-            margin-bottom: 5px;
-        }
-
-        .task-employee-email {
+        /* Page-specific styles only */
+        .no-assignments {
+            text-align: center;
             color: #666;
-            font-size: 14px;
-        }
-
-        .task-meta {
-            text-align: right;
-            display: flex;
-            flex-direction: column;
-            gap: 5px;
-        }
-
-        .task-due-date {
-            font-size: 14px;
-            color: #666;
-            font-weight: 600;
-        }
-
-        .task-status {
-            padding: 4px 8px;
-            border-radius: 4px;
-            font-size: 12px;
-            font-weight: bold;
-            text-transform: uppercase;
+            font-size: 16px;
+            padding: 40px;
         }
 
         .status-pending {
@@ -232,32 +129,6 @@
         .status-completed {
             background-color: #d4edda;
             color: #155724;
-        }
-
-        .task-details {
-            border-top: 1px solid #eee;
-            padding-top: 15px;
-        }
-
-        .task-title {
-            margin: 0 0 10px 0;
-            color: #003366;
-            font-size: 16px;
-        }
-
-        .task-description {
-            color: #555;
-            margin-bottom: 10px;
-            line-height: 1.5;
-        }
-
-        .task-priority {
-            display: inline-block;
-            padding: 3px 8px;
-            border-radius: 4px;
-            font-size: 12px;
-            font-weight: bold;
-            text-transform: uppercase;
         }
 
         .priority-low {
@@ -279,31 +150,10 @@
             background-color: #dc3545;
             color: white;
         }
-
-        .no-assignments {
-            text-align: center;
-            color: #666;
-            font-size: 16px;
-            padding: 40px;
-        }
-
-        @media (max-width: 768px) {
-            .form-row {
-                grid-template-columns: 1fr;
-            }
-
-            .task-header {
-                flex-direction: column;
-                gap: 10px;
-            }
-
-            .task-meta {
-                text-align: left;
-            }
-        }
     </style>
 
     <script src="../assets/js/auth.js"></script>
     <script src="../assets/js/assign-tasks.js"></script>
 </body>
 </html>
+

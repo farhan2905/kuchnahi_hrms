@@ -7,7 +7,15 @@
     <link rel="stylesheet" href="../assets/css/main.css">
 </head>
 <body>
-    <div class="app-container">
+    <div class="app-container">`n        <!-- Mobile Menu Toggle -->`n        <button class="menu-toggle" id="menu-toggle" onclick="toggleSidebar()">`n            <span>?</span> Menu`n        </button>`n`n        <!-- Sidebar Overlay for Mobile -->`n        <div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
+        <!-- Mobile Menu Toggle -->
+        <button class="menu-toggle" id="menu-toggle" onclick="toggleSidebar()">
+            <span>☰</span> Menu
+        </button>
+
+        <!-- Sidebar Overlay for Mobile -->
+        <div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
+
         <!-- Sidebar -->
         <aside class="sidebar">
             <div class="user-info">
@@ -91,133 +99,12 @@
     </div>
 
     <style>
-        .page-actions {
-            display: flex;
-            gap: 10px;
-            align-items: center;
-        }
-
-        .form-row {
-            display: grid;
-            grid-template-columns: 1fr 1fr 1fr;
-            gap: 15px;
-        }
-
-        .form-group {
-            margin-bottom: 15px;
-        }
-
-        .form-group label {
-            display: block;
-            margin-bottom: 5px;
-            font-weight: 600;
-        }
-
-        .form-group select {
-            width: 100%;
-            padding: 8px 12px;
-            border: 1px solid #ddd;
-            border-radius: 6px;
-            font-size: 14px;
-        }
-
-        .leave-request-item {
-            background: #f8f9fa;
-            border-radius: 12px;
-            padding: 20px;
-            margin-bottom: 15px;
-            border-left: 4px solid #003366;
-            position: relative;
-        }
-
-        .leave-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            margin-bottom: 15px;
-        }
-
-        .leave-employee-info {
-            flex: 1;
-        }
-
-        .leave-employee-name {
-            font-size: 18px;
-            font-weight: bold;
-            color: #003366;
-            margin-bottom: 5px;
-        }
-
-        .leave-employee-email {
+        /* Page-specific styles only */
+        .no-requests {
+            text-align: center;
             color: #666;
-            font-size: 14px;
-        }
-
-        .leave-meta {
-            text-align: right;
-            color: #666;
-            font-size: 14px;
-        }
-
-        .leave-dates {
-            font-weight: 600;
-            display: block;
-        }
-
-        .leave-details {
-            margin-bottom: 15px;
-            line-height: 1.6;
-        }
-
-        .leave-type {
-            font-weight: bold;
-            color: #003366;
-        }
-
-        .leave-reason {
-            color: #555;
-            margin-bottom: 10px;
-        }
-
-        .leave-actions {
-            display: flex;
-            gap: 10px;
-            justify-content: flex-end;
-        }
-
-        .btn {
-            padding: 8px 16px;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 14px;
-            transition: background-color 0.3s;
-        }
-
-        .btn-approve {
-            background-color: #28a745;
-            color: white;
-        }
-
-        .btn-approve:hover {
-            background-color: #218838;
-        }
-
-        .btn-reject {
-            background-color: #dc3545;
-            color: white;
-        }
-
-        .btn-reject:hover {
-            background-color: #c82333;
-        }
-
-        .status-badge {
-            padding: 4px 8px;
-            border-radius: 4px;
-            font-size: 12px;
-            font-weight: bold;
-            text-transform: uppercase;
+            font-size: 16px;
+            padding: 40px;
         }
 
         .status-pending {
@@ -234,31 +121,10 @@
             background-color: #f8d7da;
             color: #721c24;
         }
-
-        .no-requests {
-            text-align: center;
-            color: #666;
-            font-size: 16px;
-            padding: 40px;
-        }
-
-        @media (max-width: 768px) {
-            .form-row {
-                grid-template-columns: 1fr;
-            }
-
-            .leave-header {
-                flex-direction: column;
-                gap: 10px;
-            }
-
-            .leave-meta {
-                text-align: left;
-            }
-        }
     </style>
 
     <script src="../assets/js/auth.js"></script>
     <script src="../assets/js/leave-management.js"></script>
 </body>
 </html>
+

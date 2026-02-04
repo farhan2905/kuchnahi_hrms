@@ -1,6 +1,6 @@
 class LeaveRequestManager {
     constructor() {
-        this.baseURL = 'http://localhost:8080/hrms/backend/api';
+        this.baseURL = '/hrms/backend/api';
         this.currentUser = null;
         this.leaveRequests = [];
         this.init();
@@ -13,13 +13,13 @@ class LeaveRequestManager {
 
         // Load user data
         this.loadUserData();
-        
+
         // Load navigation menu
         this.loadNavigationMenu();
-        
+
         // Load leave requests
         await this.loadLeaveRequests();
-         
+
         // Setup event listeners
         this.setupEventListeners();
     }
@@ -27,7 +27,7 @@ class LeaveRequestManager {
     loadUserData() {
         document.getElementById('user-name').textContent = this.currentUser.name;
         document.getElementById('user-email').textContent = this.currentUser.email;
-        
+
         // Update profile avatar with initials
         this.updateProfileAvatar(this.currentUser.name);
 
@@ -54,7 +54,8 @@ class LeaveRequestManager {
         const navMenu = document.getElementById('nav-menu');
         navMenu.innerHTML = '';
 
-        const menuItems = this.currentUser.role === 'admin' ? this.getAdminMenuItems() : this.getEmployeeMenuItems();
+        const adminRoles = ['owner', 'partner', 'cto', 'tl', 'admin'];
+        const menuItems = adminRoles.includes(this.currentUser.role) ? this.getAdminMenuItems() : this.getEmployeeMenuItems();
 
         menuItems.forEach(item => {
             const li = document.createElement('li');
@@ -82,9 +83,11 @@ class LeaveRequestManager {
         return [
             { icon: '🏠', text: 'Dashboard', page: 'dashboard' },
             { icon: '👥', text: 'Employees', page: 'employees' },
+            { icon: '💰', text: 'Salary Management', page: 'salary-management' },
             { icon: '📊', text: 'Reports', page: 'reports' },
             { icon: '➕', text: 'Assign Tasks', page: 'assign-tasks' },
             { icon: '🏖️', text: 'Leave Management', page: 'leave-management' },
+            { icon: '📋', text: 'Leave Balances', page: 'leave-balances' },
             { icon: '🕒', text: 'All Attendance', page: 'attendance-all' },
             { icon: '📝', text: 'Daily Updates Management', page: 'daily-updates-admin' }
         ];
@@ -93,6 +96,8 @@ class LeaveRequestManager {
     getEmployeeMenuItems() {
         return [
             { icon: '🏠', text: 'Dashboard', page: 'dashboard' },
+            { icon: '💰', text: 'My Salary', page: 'my-salary' },
+            { icon: '📋', text: 'Leave Balances', page: 'my-leave-balances' },
             { icon: '🕒', text: 'Attendance', page: 'attendance' },
             { icon: '📋', text: 'Tasks', page: 'tasks' },
             { icon: '📝', text: 'Daily Updates', page: 'daily-updates' },
@@ -108,6 +113,10 @@ class LeaveRequestManager {
         if (page === 'tasks' && currentPath.includes('tasks.html')) return true;
         if (page === 'daily-updates' && currentPath.includes('daily-updates.html')) return true;
         if (page === 'leave-request' && currentPath.includes('leave-requests.html')) return true;
+        if (page === 'salary-management' && currentPath.includes('salary-management.html')) return true;
+        if (page === 'my-salary' && currentPath.includes('my-salary.html')) return true;
+        if (page === 'leave-balances' && currentPath.includes('leave-balances.html')) return true;
+        if (page === 'my-leave-balances' && currentPath.includes('my-leave-balances.html')) return true;
         return false;
     }
 
@@ -115,9 +124,13 @@ class LeaveRequestManager {
         const pageMap = {
             'dashboard': '/hrms/frontend/pages/dashboard.html',
             'employees': '/hrms/frontend/pages/employees.html',
+            'salary-management': '/hrms/frontend/pages/salary-management.html',
+            'my-salary': '/hrms/frontend/pages/my-salary.html',
             'reports': '/hrms/frontend/pages/reports.html',
             'assign-tasks': '/hrms/frontend/pages/assign-tasks.html',
             'leave-management': '/hrms/frontend/pages/leave-management.html',
+            'leave-balances': '/hrms/frontend/pages/leave-balances.html',
+            'my-leave-balances': '/hrms/frontend/pages/my-leave-balances.html',
             'attendance-all': '/hrms/frontend/pages/all-attendance.html',
             'daily-updates-admin': '/hrms/frontend/pages/daily-updates-admin.html',
             'attendance': '/hrms/frontend/pages/attendance.html',
@@ -134,7 +147,6 @@ class LeaveRequestManager {
         }
     }
 
-
     async loadLeaveRequests() {
         try {
             const response = await fetch(`${this.baseURL}/leave-requests.php?action=my_requests`);
@@ -145,15 +157,13 @@ class LeaveRequestManager {
                 this.displayLeaveRequests();
             } else {
                 this.showMessage('Error loading leave requests', 'error');
-                // Fallback to mock data for demo purposes
-                this.leaveRequests = this.getMockLeaveRequests();
+                this.leaveRequests = [];
                 this.displayLeaveRequests();
             }
         } catch (error) {
             console.error('Error loading leave requests:', error);
             this.showMessage('Error loading leave requests', 'error');
-            // Fallback to mock data for demo purposes
-            this.leaveRequests = this.getMockLeaveRequests();
+            this.leaveRequests = [];
             this.displayLeaveRequests();
         }
     }
@@ -201,7 +211,7 @@ class LeaveRequestManager {
 
     displayLeaveRequests() {
         const container = document.getElementById('leave-requests-container');
-        
+
         if (this.leaveRequests.length === 0) {
             container.innerHTML = '<p>No leave requests found.</p>';
             return;
@@ -280,16 +290,16 @@ class LeaveRequestManager {
 
     formatDate(dateString) {
         const date = new Date(dateString);
-        return date.toLocaleDateString('en-US', { 
-            month: 'short', 
-            day: 'numeric', 
-            year: 'numeric' 
+        return date.toLocaleDateString('en-US', {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric'
         });
     }
 
     async submitLeaveRequest(event) {
         event.preventDefault();
-         
+
         const formData = new FormData(event.target);
         const leaveData = {
             name: formData.get('name'),
@@ -337,19 +347,19 @@ class LeaveRequestManager {
             if (result.success) {
                 // Reload leave requests to reflect the new submission
                 await this.loadLeaveRequests();
-                
+
                 // Reset form
                 event.target.reset();
-                
+
                 // Re-populate user data
                 document.getElementById('leave-name').value = this.currentUser.name;
                 document.getElementById('leave-email').value = this.currentUser.email;
-                
+
                 this.showMessage('Leave request submitted successfully!', 'success');
             } else {
                 this.showMessage(result.message || 'Error submitting leave request', 'error');
             }
-             
+
         } catch (error) {
             console.error('Error submitting leave request:', error);
             this.showMessage('Error submitting leave request', 'error');
@@ -370,7 +380,7 @@ class LeaveRequestManager {
         startDateInput.min = today;
         endDateInput.min = today;
 
-        startDateInput.addEventListener('change', function() {
+        startDateInput.addEventListener('change', function () {
             endDateInput.min = this.value;
             if (endDateInput.value && endDateInput.value < this.value) {
                 endDateInput.value = this.value;
@@ -379,11 +389,11 @@ class LeaveRequestManager {
 
         // File upload validation
         const fileInput = document.getElementById('attachment');
-        fileInput.addEventListener('change', function() {
+        fileInput.addEventListener('change', function () {
             const file = this.files[0];
             if (file) {
                 const maxSize = 5 * 1024 * 1024; // 5MB
-                const allowedTypes = ['application/pdf', 'application/msword', 
+                const allowedTypes = ['application/pdf', 'application/msword',
                     'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
                     'image/jpeg', 'image/jpg', 'image/png'];
 
@@ -409,10 +419,10 @@ class LeaveRequestManager {
         const messageDiv = document.createElement('div');
         messageDiv.className = `message ${type}`;
         messageDiv.textContent = message;
-        
+
         messageContainer.innerHTML = '';
         messageContainer.appendChild(messageDiv);
-        
+
         // Auto-hide after 5 seconds
         setTimeout(() => {
             if (messageDiv.parentNode) {

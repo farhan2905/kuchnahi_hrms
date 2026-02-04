@@ -1,6 +1,6 @@
 class Reports {
     constructor() {
-        this.baseURL = 'http://localhost:8080/hrms/backend/api';
+        this.baseURL = '/hrms/backend/api';
         this.currentUser = null;
         this.currentReport = null;
         this.attendanceMonth = '';
@@ -12,7 +12,10 @@ class Reports {
     async init() {
         // Check authentication
         this.currentUser = auth.requireAuth();
-        if (!this.currentUser || this.currentUser.role !== 'admin') {
+
+        // Allow owner, partner, cto, tl, and admin to access reports
+        const adminRoles = ['owner', 'partner', 'cto', 'tl', 'admin'];
+        if (!this.currentUser || !adminRoles.includes(this.currentUser.role)) {
             window.location.href = 'login.html';
             return;
         }
@@ -56,7 +59,8 @@ class Reports {
         const navMenu = document.getElementById('nav-menu');
         navMenu.innerHTML = '';
 
-        const menuItems = user.role === 'admin' ? this.getAdminMenuItems() : this.getEmployeeMenuItems();
+        const adminRoles = ['owner', 'partner', 'cto', 'tl', 'admin'];
+        const menuItems = adminRoles.includes(user.role) ? this.getAdminMenuItems() : this.getEmployeeMenuItems();
 
         menuItems.forEach(item => {
             const li = document.createElement('li');
@@ -230,6 +234,25 @@ class Reports {
         }
     }
 
+    async generateTodayTasksReport() {
+        try {
+            this.showReportLoading();
+            const response = await fetch(`${this.baseURL}/reports.php?action=today_tasks`);
+            const data = await response.json();
+
+            if (data.success) {
+                this.displayTodayTasksReport(data);
+            } else {
+                this.showMessage('Error generating today\'s tasks report', 'error');
+                this.clearReportDisplay();
+            }
+        } catch (error) {
+            console.error('Error generating today\'s tasks report:', error);
+            this.showMessage('Error generating today\'s tasks report', 'error');
+            this.clearReportDisplay();
+        }
+    }
+
     showReportLoading() {
         const container = document.getElementById('report-display');
         container.innerHTML = '<div class="loading">Generating report...</div>';
@@ -348,6 +371,71 @@ class Reports {
         container.innerHTML = html;
     }
 
+    displayTodayTasksReport(data) {
+        const container = document.getElementById('report-display');
+        const stats = data.stats || {};
+        const tasks = data.tasks || [];
+        const employeeStats = data.employee_stats || [];
+        const today = data.date || new Date().toISOString().split('T')[0];
+
+        let html = '<div class="report-results">';
+        html += `<h3>Today's Tasks - ${new Date(today).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</h3>`;
+
+        html += '<div class="report-summary">';
+        html += `<div class="summary-card"><div class="summary-number">${stats.assigned_today || 0}</div><div class="summary-label">Assigned Today</div></div>`;
+        html += `<div class="summary-card"><div class="summary-number">${stats.completed_today || 0}</div><div class="summary-label">Completed Today</div></div>`;
+        html += `<div class="summary-card"><div class="summary-number">${stats.pending || 0}</div><div class="summary-label">Pending</div></div>`;
+        html += `<div class="summary-card"><div class="summary-number">${stats.total_active || 0}</div><div class="summary-label">Total Active</div></div>`;
+        html += '</div>';
+
+        // Employee-wise breakdown
+        if (employeeStats.length > 0) {
+            html += '<h4>Employee-wise Tasks</h4>';
+            html += '<div class="report-table"><table>';
+            html += '<thead><tr><th>Employee</th><th>Email</th><th>Assigned</th><th>Completed Today</th><th>Pending</th></tr></thead>';
+            html += '<tbody>';
+
+            employeeStats.forEach(emp => {
+                html += `<tr>
+                    <td>${emp.name}</td>
+                    <td>${emp.email}</td>
+                    <td>${emp.total_assigned || 0}</td>
+                    <td>${emp.completed_today || 0}</td>
+                    <td>${emp.pending || 0}</td>
+                </tr>`;
+            });
+
+            html += '</tbody></table></div>';
+        }
+
+        // Today's tasks list
+        if (tasks.length > 0) {
+            html += '<h4>Today\'s Task Details</h4>';
+            html += '<div class="report-table"><table>';
+            html += '<thead><tr><th>Employee</th><th>Task</th><th>Status</th><th>Priority</th><th>Due Date</th></tr></thead>';
+            html += '<tbody>';
+
+            tasks.forEach(task => {
+                const statusClass = task.status === 'completed' ? 'status-completed' : (task.status === 'in_progress' ? 'status-in-progress' : 'status-pending');
+                html += `<tr>
+                    <td>${task.employee_name}</td>
+                    <td>${task.title}</td>
+                    <td><span class="badge ${statusClass}">${task.status.replace('_', ' ').toUpperCase()}</span></td>
+                    <td>${task.priority.toUpperCase()}</td>
+                    <td>${task.due_date ? new Date(task.due_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'N/A'}</td>
+                </tr>`;
+            });
+
+            html += '</tbody></table></div>';
+        } else {
+            html += '<p class="no-report">No tasks assigned or completed today.</p>';
+        }
+
+        html += '</div>';
+
+        container.innerHTML = html;
+    }
+
     async exportReport(type) {
         try {
             let url = `${this.baseURL}/export.php?type=${type}`;
@@ -355,8 +443,8 @@ class Reports {
             // Add month parameter for reports that support it
             if (type !== 'employee') {
                 const month = (type === 'attendance' ? this.attendanceMonth :
-                              type === 'leave' ? this.leaveMonth :
-                              this.taskMonth);
+                    type === 'leave' ? this.leaveMonth :
+                        this.taskMonth);
                 if (month) {
                     url += `&month=${month}`;
                 }
@@ -399,3 +487,4 @@ class Reports {
 document.addEventListener('DOMContentLoaded', () => {
     window.reports = new Reports();
 });
+

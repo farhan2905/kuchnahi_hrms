@@ -1,6 +1,6 @@
 class DailyUpdatesAdmin {
     constructor() {
-        this.baseURL = 'http://localhost:8080/hrms/backend/api';
+        this.baseURL = '/hrms/backend/api';
         this.currentUser = null;
         this.allUpdates = [];
         this.filteredUpdates = [];
@@ -11,7 +11,8 @@ class DailyUpdatesAdmin {
     async init() {
         // Check authentication
         this.currentUser = auth.requireAuth();
-        if (!this.currentUser || this.currentUser.role !== 'admin') {
+        const adminRoles = ['owner', 'partner', 'cto', 'tl', 'admin'];
+        if (!this.currentUser || !adminRoles.includes(this.currentUser.role)) {
             window.location.href = 'login.html';
             return;
         }
@@ -321,3 +322,4 @@ class DailyUpdatesAdmin {
 document.addEventListener('DOMContentLoaded', () => {
     window.dailyUpdatesAdmin = new DailyUpdatesAdmin();
 });
+

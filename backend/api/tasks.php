@@ -3,6 +3,7 @@ header('Content-Type: application/json');
 header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization');
+header('Access-Control-Allow-Credentials: true');
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit(0);
@@ -25,12 +26,15 @@ $user_id = $user['id'];
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     if (isset($_GET['action'])) {
+        $adminRoles = ['owner', 'partner', 'cto', 'tl', 'admin'];
+        $isAdmin = in_array($user['role'], $adminRoles);
+
         switch ($_GET['action']) {
             case 'my_tasks':
                 getMyTasks($conn, $user_id);
                 break;
             case 'all_tasks':
-                if ($user['role'] === 'admin') {
+                if ($isAdmin) {
                     getAllTasks($conn);
                 } else {
                     http_response_code(403);
@@ -38,7 +42,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
                 }
                 break;
             case 'all_assignments':
-                if ($user['role'] === 'admin') {
+                if ($isAdmin) {
                     getAllTaskAssignments($conn);
                 } else {
                     http_response_code(403);
@@ -53,14 +57,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     }
 } elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $data = json_decode(file_get_contents('php://input'), true);
-    
+
     if (isset($data['action'])) {
+        $adminRoles = ['owner', 'partner', 'cto', 'tl', 'admin'];
+        $isAdmin = in_array($user['role'], $adminRoles);
+
         switch ($data['action']) {
             case 'create':
                 createTask($conn, $user_id, $data);
                 break;
             case 'assign':
-                if ($user['role'] === 'admin') {
+                if ($isAdmin) {
                     assignTask($conn, $user_id, $data);
                 } else {
                     http_response_code(403);
@@ -85,54 +92,57 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     }
 }
 
-function getMyTasks($conn, $user_id) {
+function getMyTasks($conn, $user_id)
+{
     $query = mysqli_query($conn, "
         SELECT * FROM tasks 
         WHERE user_id = '$user_id' 
         ORDER BY created_at DESC
     ");
-    
+
     $tasks = [];
     while ($row = mysqli_fetch_assoc($query)) {
         $tasks[] = $row;
     }
-    
+
     echo json_encode([
         'success' => true,
         'tasks' => $tasks
     ]);
 }
 
-function getAllTasks($conn) {
+function getAllTasks($conn)
+{
     $query = mysqli_query($conn, "
         SELECT t.*, u.name, u.email 
         FROM tasks t 
         JOIN users u ON t.user_id = u.id 
         ORDER BY t.created_at DESC
     ");
-    
+
     $tasks = [];
     while ($row = mysqli_fetch_assoc($query)) {
         $tasks[] = $row;
     }
-    
+
     echo json_encode([
         'success' => true,
         'tasks' => $tasks
     ]);
 }
 
-function createTask($conn, $user_id, $data) {
+function createTask($conn, $user_id, $data)
+{
     $title = mysqli_real_escape_string($conn, $data['title']);
     $description = mysqli_real_escape_string($conn, $data['description'] ?? '');
     $due_date = mysqli_real_escape_string($conn, $data['due_date'] ?? null);
     $priority = mysqli_real_escape_string($conn, $data['priority'] ?? 'medium');
-    
+
     $query = mysqli_query($conn, "
         INSERT INTO tasks (user_id, title, description, due_date, priority) 
         VALUES ('$user_id', '$title', '$description', " . ($due_date ? "'$due_date'" : "NULL") . ", '$priority')
     ");
-    
+
     if ($query) {
         $task_id = mysqli_insert_id($conn);
         echo json_encode([
@@ -145,16 +155,17 @@ function createTask($conn, $user_id, $data) {
     }
 }
 
-function updateTaskStatus($conn, $user_id, $data) {
+function updateTaskStatus($conn, $user_id, $data)
+{
     $task_id = mysqli_real_escape_string($conn, $data['task_id']);
     $status = mysqli_real_escape_string($conn, $data['status']);
-    
+
     // Verify task belongs to user
     $check_query = mysqli_query($conn, "SELECT * FROM tasks WHERE id = '$task_id' AND user_id = '$user_id'");
-    
+
     if (mysqli_num_rows($check_query) > 0) {
         $completed_at = ($status === 'completed') ? 'NOW()' : 'NULL';
-        
+
         $query = mysqli_query($conn, "
             UPDATE tasks 
             SET status = '$status', 
@@ -162,7 +173,7 @@ function updateTaskStatus($conn, $user_id, $data) {
                 updated_at = NOW()
             WHERE id = '$task_id' AND user_id = '$user_id'
         ");
-        
+
         if ($query) {
             echo json_encode([
                 'success' => true,
@@ -176,20 +187,21 @@ function updateTaskStatus($conn, $user_id, $data) {
     }
 }
 
-function updateTask($conn, $user_id, $data) {
+function updateTask($conn, $user_id, $data)
+{
     $task_id = mysqli_real_escape_string($conn, $data['id']);
     $title = mysqli_real_escape_string($conn, $data['title']);
     $description = mysqli_real_escape_string($conn, $data['description'] ?? '');
     $due_date = mysqli_real_escape_string($conn, $data['due_date'] ?? null);
     $status = mysqli_real_escape_string($conn, $data['status'] ?? 'pending');
     $priority = mysqli_real_escape_string($conn, $data['priority'] ?? 'medium');
-    
+
     // Verify task belongs to user
     $check_query = mysqli_query($conn, "SELECT * FROM tasks WHERE id = '$task_id' AND user_id = '$user_id'");
-    
+
     if (mysqli_num_rows($check_query) > 0) {
         $completed_at = ($status === 'completed') ? 'NOW()' : 'NULL';
-        
+
         $query = mysqli_query($conn, "
             UPDATE tasks 
             SET title = '$title',
@@ -201,7 +213,7 @@ function updateTask($conn, $user_id, $data) {
                 updated_at = NOW()
             WHERE id = '$task_id' AND user_id = '$user_id'
         ");
-        
+
         if ($query) {
             echo json_encode([
                 'success' => true,
@@ -215,7 +227,8 @@ function updateTask($conn, $user_id, $data) {
     }
 }
 
-function assignTask($conn, $admin_id, $data) {
+function assignTask($conn, $admin_id, $data)
+{
     $employee_id = mysqli_real_escape_string($conn, $data['employee_id']);
     $title = mysqli_real_escape_string($conn, $data['title']);
     $description = mysqli_real_escape_string($conn, $data['description'] ?? '');
@@ -223,9 +236,11 @@ function assignTask($conn, $admin_id, $data) {
     $priority = mysqli_real_escape_string($conn, $data['priority'] ?? 'medium');
 
     // Verify employee exists and is not an admin (admins shouldn't get assigned tasks)
-    $employee_check = mysqli_query($conn, "SELECT * FROM users WHERE id = '$employee_id' AND role = 'employee'");
+    $adminRoles = ['owner', 'partner', 'cto', 'tl', 'admin'];
+    $adminRolesStr = "'" . implode("','", $adminRoles) . "'";
+    $employee_check = mysqli_query($conn, "SELECT * FROM users WHERE id = '$employee_id' AND role NOT IN ($adminRolesStr)");
     if (mysqli_num_rows($employee_check) === 0) {
-        echo json_encode(['success' => false, 'message' => 'Invalid employee']);
+        echo json_encode(['success' => false, 'message' => 'Invalid employee or cannot assign tasks to admin users']);
         return;
     }
 
@@ -246,7 +261,8 @@ function assignTask($conn, $admin_id, $data) {
     }
 }
 
-function deleteTask($conn, $user_id, $task_id) {
+function deleteTask($conn, $user_id, $task_id)
+{
     $task_id = mysqli_real_escape_string($conn, $task_id);
 
     // Verify task belongs to user
@@ -268,19 +284,20 @@ function deleteTask($conn, $user_id, $task_id) {
     }
 }
 
-function getAllTaskAssignments($conn) {
+function getAllTaskAssignments($conn)
+{
     $query = mysqli_query($conn, "
         SELECT t.*, u.name as employee_name, u.email as employee_email
         FROM tasks t
         JOIN users u ON t.user_id = u.id
         ORDER BY t.created_at DESC
     ");
-    
+
     $assignments = [];
     while ($row = mysqli_fetch_assoc($query)) {
         $assignments[] = $row;
     }
-    
+
     echo json_encode([
         'success' => true,
         'assignments' => $assignments

@@ -1,6 +1,6 @@
 class DashboardManager {
     constructor() {
-        this.baseURL = 'http://localhost:8080/hrms/backend/api';
+        this.baseURL = '/hrms/backend/api';
         this.currentUser = null;
         this.init();
     }
@@ -52,7 +52,8 @@ class DashboardManager {
 
             // Update dashboard title
             const title = document.getElementById('dashboard-title');
-            title.textContent = this.currentUser.role === 'admin' ? 'Admin Dashboard' : 'Employee Dashboard';
+            const isAdmin = ['owner', 'partner', 'cto', 'tl', 'admin'].includes(this.currentUser.role);
+            title.textContent = isAdmin ? 'Admin Dashboard' : 'Employee Dashboard';
         } catch (error) {
             console.error('Error loading user data:', error);
             this.showMessage('Error loading user data', 'error');
@@ -84,7 +85,9 @@ class DashboardManager {
         const navMenu = document.getElementById('nav-menu');
         navMenu.innerHTML = '';
 
-        const menuItems = this.currentUser.role === 'admin' ? this.getAdminMenuItems() : this.getEmployeeMenuItems();
+        // Check if user has admin privileges
+        const isAdmin = ['owner', 'partner', 'cto', 'tl', 'admin'].includes(this.currentUser.role);
+        const menuItems = isAdmin ? this.getAdminMenuItems() : this.getEmployeeMenuItems();
 
         menuItems.forEach(item => {
             const li = document.createElement('li');
@@ -112,9 +115,11 @@ class DashboardManager {
         return [
             { icon: '🏠', text: 'Dashboard', page: 'dashboard' },
             { icon: '👥', text: 'Employees', page: 'employees' },
+            { icon: '💰', text: 'Salary Management', page: 'salary-management' },
             { icon: '📊', text: 'Reports', page: 'reports' },
             { icon: '➕', text: 'Assign Tasks', page: 'assign-tasks' },
             { icon: '🏖️', text: 'Leave Management', page: 'leave-management' },
+            { icon: '📋', text: 'Leave Balances', page: 'leave-balances' },
             { icon: '🕒', text: 'All Attendance', page: 'attendance-all' },
             { icon: '📝', text: 'Daily Updates Management', page: 'daily-updates-admin' }
         ];
@@ -123,6 +128,8 @@ class DashboardManager {
     getEmployeeMenuItems() {
         return [
             { icon: '🏠', text: 'Dashboard', page: 'dashboard' },
+            { icon: '💰', text: 'My Salary', page: 'my-salary' },
+            { icon: '📋', text: 'Leave Balances', page: 'my-leave-balances' },
             { icon: '🕒', text: 'Attendance', page: 'attendance' },
             { icon: '📋', text: 'Tasks', page: 'tasks' },
             { icon: '📝', text: 'Daily Updates', page: 'daily-updates' },
@@ -136,9 +143,10 @@ class DashboardManager {
 
         // Special handling for daily updates pages based on user role
         if (page === 'daily-updates' || page === 'daily-updates-admin') {
-            if (page === 'daily-updates-admin' && this.currentUser.role === 'admin') {
+            const isAdmin = ['owner', 'partner', 'cto', 'tl', 'admin'].includes(this.currentUser.role);
+            if (page === 'daily-updates-admin' && isAdmin) {
                 return currentPath.includes('daily-updates-admin.html');
-            } else if (page === 'daily-updates' && this.currentUser.role === 'employee') {
+            } else if (page === 'daily-updates' && !isAdmin) {
                 return currentPath.includes('daily-updates.html') && !currentPath.includes('daily-updates-admin.html');
             }
             return false;
@@ -150,12 +158,15 @@ class DashboardManager {
         if (page === 'attendance' && currentPath.includes('attendance.html')) return true;
         if (page === 'tasks' && currentPath.includes('tasks.html')) return true;
         if (page === 'leave-requests' && currentPath.includes('leave-requests.html')) return true;
+        if (page === 'salary-management' && currentPath.includes('salary-management.html')) return true;
+        if (page === 'my-salary' && currentPath.includes('my-salary.html')) return true;
+        if (page === 'leave-balances' && currentPath.includes('leave-balances.html')) return true;
+        if (page === 'my-leave-balances' && currentPath.includes('my-leave-balances.html')) return true;
         if (page === 'reports' && currentPath.includes('reports.html')) return true;
         if (page === 'assign-tasks' && currentPath.includes('assign-tasks.html')) return true;
         if (page === 'leave-management' && currentPath.includes('leave-management.html')) return true;
         if (page === 'attendance-all' && currentPath.includes('all-attendance.html')) return true;
 
-        // Add more checks as needed
         return false;
     }
 
@@ -163,7 +174,10 @@ class DashboardManager {
         const cardsContainer = document.getElementById('dashboard-cards');
         cardsContainer.innerHTML = '';
 
-        if (this.currentUser.role === 'admin') {
+        // Check if user has admin privileges
+        const isAdmin = ['owner', 'partner', 'cto', 'tl', 'admin'].includes(this.currentUser.role);
+
+        if (isAdmin) {
             this.loadAdminCards(cardsContainer);
         } else {
             this.loadEmployeeCards(cardsContainer);
@@ -180,10 +194,17 @@ class DashboardManager {
                 onClick: () => this.navigateTo('employees')
             },
             {
+                icon: '💰',
+                title: 'Salary Management',
+                description: 'Manage employee salaries and payroll',
+                styleClass: 'card-green',
+                onClick: () => this.navigateTo('salary-management')
+            },
+            {
                 icon: '📊',
                 title: 'Reports',
                 description: 'View attendance and productivity reports',
-                styleClass: 'card-green',
+                styleClass: 'card-teal',
                 onClick: () => this.navigateTo('reports')
             },
             {
@@ -201,9 +222,16 @@ class DashboardManager {
                 onClick: () => this.navigateTo('leave-management')
             },
             {
+                icon: '📋',
+                title: 'Leave Balances',
+                description: 'View and manage employee leave balances',
+                styleClass: 'card-yellow',
+                onClick: () => this.navigateTo('leave-balances')
+            },
+            {
                 icon: '🕒',
                 title: 'All Attendance',
-                description: 'View all employees\' attendance records',
+                description: 'View all employee attendance records',
                 styleClass: 'card-teal',
                 onClick: () => this.navigateTo('attendance-all')
             },
@@ -221,6 +249,20 @@ class DashboardManager {
 
     loadEmployeeCards(container) {
         const employeeCards = [
+            {
+                icon: '💰',
+                title: 'My Salary',
+                description: 'View your salary records and payslips',
+                styleClass: 'card-green',
+                onClick: () => this.navigateTo('my-salary')
+            },
+            {
+                icon: '📋',
+                title: 'Leave Balances',
+                description: 'View your leave balances',
+                styleClass: 'card-yellow',
+                onClick: () => this.navigateTo('my-leave-balances')
+            },
             {
                 icon: '🕒',
                 title: 'Attendance',
@@ -270,9 +312,13 @@ class DashboardManager {
         // Navigate to different pages
         const pageMap = {
             'employees': '/hrms/frontend/pages/employees.html',
+            'salary-management': '/hrms/frontend/pages/salary-management.html',
+            'my-salary': '/hrms/frontend/pages/my-salary.html',
             'reports': '/hrms/frontend/pages/reports.html',
             'assign-tasks': '/hrms/frontend/pages/assign-tasks.html',
             'leave-management': '/hrms/frontend/pages/leave-management.html',
+            'leave-balances': '/hrms/frontend/pages/leave-balances.html',
+            'my-leave-balances': '/hrms/frontend/pages/my-leave-balances.html',
             'attendance-all': '/hrms/frontend/pages/all-attendance.html',
             'daily-updates-admin': '/hrms/frontend/pages/daily-updates-admin.html',
             'attendance': '/hrms/frontend/pages/attendance.html',
@@ -329,49 +375,11 @@ class DashboardManager {
         }
     }
 
-    // Mobile sidebar toggle functions
-    toggleSidebar() {
-        const sidebar = document.getElementById('sidebar');
-        const overlay = document.getElementById('sidebar-overlay');
-
-        if (sidebar.classList.contains('open')) {
-            closeSidebar();
-        } else {
-            sidebar.classList.add('open');
-            overlay.classList.add('active');
-        }
-    }
-
-    closeSidebar() {
-        const sidebar = document.getElementById('sidebar');
-        const overlay = document.getElementById('sidebar-overlay');
-
-        sidebar.classList.remove('open');
-        overlay.classList.remove('active');
-    }
-
     // Handle window resize to close sidebar on larger screens
     handleResize() {
-        const sidebar = document.getElementById('sidebar');
-        const overlay = document.getElementById('sidebar-overlay');
-
         if (window.innerWidth > 768) {
-            sidebar.classList.remove('open');
-            overlay.classList.remove('active');
+            closeSidebar();
         }
-    }
-}
-
-// Global functions for mobile sidebar (accessible from HTML onclick)
-function toggleSidebar() {
-    if (window.dashboardManager) {
-        window.dashboardManager.toggleSidebar();
-    }
-}
-
-function closeSidebar() {
-    if (window.dashboardManager) {
-        window.dashboardManager.closeSidebar();
     }
 }
 
